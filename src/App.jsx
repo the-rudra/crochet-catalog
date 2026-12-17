@@ -90,7 +90,7 @@ const CATALOG_ITEMS = [
     id: 'earphone-holder-bag-buddy',
     title: 'Earphone Holder Bag Buddy',
     category: 'Bags & Pouches',
-    image: '/images/earphone-holder-bag-buddy.png',
+    image: '/images/earphone-holder-bag-buddy.webp',
     description:
       'An adorable hand-crocheted cat pouch designed to hug your purse or backpack strap while keeping your earphones or AirPods snug and easy to reach. Made to order with soft cotton-blend yarn and charming embroidered details.',
     colors: [
@@ -106,7 +106,7 @@ const CATALOG_ITEMS = [
     id: 'cute-sun-keychain',
     title: 'Cute Sun Keychain',
     category: 'Gifts & Plushies',
-    image: '/images/cute-sun-keychain.png',
+    image: '/images/cute-sun-keychain.webp',
     description:
       'A cheerful little pocket-sized sun with scalloped tangerine rays and a hand-stitched smile. Lightweight and sturdy on a silver keyring—perfect for brightening up keys, totes, or backpacks.',
     colors: [
@@ -886,6 +886,16 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  // Lock background page scroll while modal is open (prevents iOS scroll bleed)
+  useEffect(() => {
+    if (!selectedItem) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [selectedItem]);
+
   const favoriteItems = CATALOG_ITEMS.filter((item) => favorites[item.id]);
 
   const filteredItems = CATALOG_ITEMS.filter((item) => {
@@ -1328,7 +1338,7 @@ export default function App() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setSelectedItem(null)}
-            className="fixed inset-0 z-50 bg-[#3A2B28]/45 backdrop-blur-sm flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-[#3A2B28]/45 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
             role="dialog"
             aria-modal="true"
           >
@@ -1338,169 +1348,171 @@ export default function App() {
               exit={{ opacity: 0, scale: 0.92, y: 16 }}
               transition={{ type: 'spring', stiffness: 340, damping: 26 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl relative shadow-2xl"
+              className="w-full max-w-md md:max-w-3xl max-h-[85dvh] rounded-3xl relative shadow-2xl overflow-hidden flex flex-col"
               style={{
                 backgroundColor: PALETTE.bgCard,
                 border: `1.5px solid ${PALETTE.border}`,
               }}
             >
-              {/* Close Button */}
+              {/* Close Button (pinned so it stays reachable while scrolling on mobile) */}
               <motion.button
                 type="button"
                 whileHover={{ rotate: 90 }}
                 whileTap={{ scale: 0.88 }}
                 onClick={() => setSelectedItem(null)}
                 aria-label="Close modal"
-                className="absolute top-4 right-4 z-20 w-9 h-9 rounded-full flex items-center justify-center shadow-sm"
-                style={{ backgroundColor: 'rgba(255,255,255,0.92)', color: PALETTE.textPrimary }}
+                className="absolute top-3 right-3 sm:top-4 sm:right-4 z-20 w-9 h-9 rounded-full flex items-center justify-center shadow-md"
+                style={{ backgroundColor: 'rgba(255,255,255,0.94)', color: PALETTE.textPrimary }}
               >
                 <X className="w-4 h-4" />
               </motion.button>
 
-              <div className="grid grid-cols-1 md:grid-cols-12">
-                {/* Left: 4:5 Product Artwork */}
-                <div
-                  className="md:col-span-5 aspect-[4/5] md:aspect-auto w-full overflow-hidden relative"
-                  style={{ backgroundColor: PALETTE.bgSurface }}
-                >
-                  <CatalogImage item={selectedItem} />
-                  <span
-                    className="absolute bottom-3 left-3 px-3 py-1 rounded-full text-[11px] font-bold shadow-sm backdrop-blur-md inline-flex items-center gap-1"
-                    style={{
-                      backgroundColor: 'rgba(255,255,255,0.9)',
-                      color: PALETTE.berryRose,
-                    }}
-                  >
-                    <Clock className="w-3 h-3" />
-                    Made to order in {selectedItem.leadTime}
-                  </span>
-                </div>
-
-                {/* Right: Details, Swatches, Custom Note & Inquiry Buttons */}
-                <div className="md:col-span-7 p-6 sm:p-7 space-y-5">
-                  <div>
-                    <span
-                      className="text-xs font-bold uppercase tracking-wider"
-                      style={{ color: PALETTE.roseClay }}
-                    >
-                      {selectedItem.category}
-                    </span>
-                    <h3
-                      className="mt-1 text-2xl sm:text-3xl font-bold leading-tight"
-                      style={{ fontFamily: PALETTE.headingFont, color: PALETTE.textPrimary }}
-                    >
-                      {selectedItem.title}
-                    </h3>
-                    <p className="mt-2 text-xs sm:text-sm leading-relaxed" style={{ color: PALETTE.textMuted }}>
-                      {selectedItem.description}
-                    </p>
-                  </div>
-
-                  {/* Interactive Yarn Color Swatches */}
-                  <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-xs font-bold uppercase tracking-wider" style={{ color: PALETTE.textPrimary }}>
-                        Choose Yarn Color
-                      </span>
-                      <span className="text-xs font-bold" style={{ color: PALETTE.berryRose }}>
-                        {selectedColor}
-                      </span>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-3">
-                      {selectedItem.colors.map((swatch) => {
-                        const isSelected = selectedColor === swatch.name;
-                        return (
-                          <motion.button
-                            key={swatch.name}
-                            type="button"
-                            whileHover={{ scale: 1.12 }}
-                            whileTap={{ scale: 0.86 }}
-                            onClick={() => setSelectedColor(swatch.name)}
-                            title={swatch.name}
-                            className="relative w-8 h-8 rounded-full border border-black/15 shadow-sm"
-                            style={{ backgroundColor: swatch.hex }}
-                          >
-                            {isSelected && (
-                              <motion.span
-                                layoutId="selectedYarnSwatchRing"
-                                transition={{ type: 'spring', stiffness: 450, damping: 26 }}
-                                className="absolute -inset-1.5 rounded-full border-2"
-                                style={{ borderColor: PALETTE.berryRose }}
-                              />
-                            )}
-                          </motion.button>
-                        );
-                      })}
-                    </div>
-
-                    {/* Optional Custom Color Request Input */}
-                    {selectedItem.customizable && (
-                      <div className="mt-3.5">
-                        <input
-                          type="text"
-                          value={customColorNote}
-                          onChange={(e) => setCustomColorNote(e.target.value)}
-                          placeholder="Optional: request a custom color combo (e.g. pastel blue & white)..."
-                          className="w-full px-3.5 py-2 rounded-2xl text-xs sm:text-sm outline-none transition-colors"
-                          style={{
-                            backgroundColor: PALETTE.bgMain,
-                            border: `1.5px solid ${PALETTE.border}`,
-                            color: PALETTE.textPrimary,
-                          }}
-                        />
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Live Pre-filled Inquiry Message Preview */}
+              <div className="overflow-y-auto overscroll-contain flex-1">
+                <div className="grid grid-cols-1 md:grid-cols-12">
+                  {/* Left: Compact Product Artwork on Mobile, Full Height on Desktop */}
                   <div
-                    className="p-3.5 rounded-2xl"
-                    style={{
-                      backgroundColor: PALETTE.bgSurface,
-                      border: `1.5px solid ${PALETTE.border}`,
-                    }}
+                    className="md:col-span-5 h-56 sm:h-64 md:h-auto w-full overflow-hidden relative shrink-0"
+                    style={{ backgroundColor: PALETTE.bgSurface }}
                   >
+                    <CatalogImage item={selectedItem} />
                     <span
-                      className="text-[10px] font-bold uppercase tracking-wider block mb-1"
-                      style={{ color: PALETTE.textMuted }}
-                    >
-                      Pre-filled Inquiry Message
-                    </span>
-                    <p className="text-xs sm:text-sm italic leading-relaxed" style={{ color: PALETTE.textPrimary }}>
-                      "{inquiryMessage}"
-                    </p>
-                  </div>
-
-                  {/* Direct Inquiry Action Buttons */}
-                  <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
-                    <motion.a
-                      href={whatsappUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      whileHover={{ y: -2 }}
-                      whileTap={{ scale: 0.96 }}
-                      className="flex-1 py-3 px-4 rounded-full text-xs sm:text-sm font-bold text-white inline-flex items-center justify-center gap-2 shadow-sm"
-                      style={{ backgroundColor: PALETTE.berryRose }}
-                    >
-                      <MessageCircle className="w-4 h-4" />
-                      Inquire on WhatsApp
-                    </motion.a>
-
-                    <motion.button
-                      type="button"
-                      whileHover={{ y: -2 }}
-                      whileTap={{ scale: 0.96 }}
-                      onClick={handleCopyMessage}
-                      className="py-3 px-4 rounded-full text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors"
+                      className="absolute bottom-3 left-3 px-3 py-1 rounded-full text-[11px] font-bold shadow-sm backdrop-blur-md inline-flex items-center gap-1"
                       style={{
-                        backgroundColor: copied ? '#E6F4EA' : PALETTE.lavender,
-                        color: copied ? '#1E7E34' : PALETTE.textPrimary,
+                        backgroundColor: 'rgba(255,255,255,0.9)',
+                        color: PALETTE.berryRose,
                       }}
                     >
-                      {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                      {copied ? 'Copied!' : 'Copy for Instagram DM'}
-                    </motion.button>
+                      <Clock className="w-3 h-3" />
+                      Made to order in {selectedItem.leadTime}
+                    </span>
+                  </div>
+
+                  {/* Right: Details, Swatches, Custom Note & Inquiry Buttons */}
+                  <div className="md:col-span-7 p-4 sm:p-6 md:p-7 space-y-4 sm:space-y-5">
+                    <div>
+                      <span
+                        className="text-xs font-bold uppercase tracking-wider"
+                        style={{ color: PALETTE.roseClay }}
+                      >
+                        {selectedItem.category}
+                      </span>
+                      <h3
+                        className="mt-1 text-xl sm:text-2xl md:text-3xl font-bold leading-tight"
+                        style={{ fontFamily: PALETTE.headingFont, color: PALETTE.textPrimary }}
+                      >
+                        {selectedItem.title}
+                      </h3>
+                      <p className="mt-1.5 sm:mt-2 text-xs sm:text-sm leading-relaxed" style={{ color: PALETTE.textMuted }}>
+                        {selectedItem.description}
+                      </p>
+                    </div>
+
+                    {/* Interactive Yarn Color Swatches */}
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-xs font-bold uppercase tracking-wider" style={{ color: PALETTE.textPrimary }}>
+                          Choose Yarn Color
+                        </span>
+                        <span className="text-xs font-bold" style={{ color: PALETTE.berryRose }}>
+                          {selectedColor}
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-3">
+                        {selectedItem.colors.map((swatch) => {
+                          const isSelected = selectedColor === swatch.name;
+                          return (
+                            <motion.button
+                              key={swatch.name}
+                              type="button"
+                              whileHover={{ scale: 1.12 }}
+                              whileTap={{ scale: 0.86 }}
+                              onClick={() => setSelectedColor(swatch.name)}
+                              title={swatch.name}
+                              className="relative w-8 h-8 rounded-full border border-black/15 shadow-sm"
+                              style={{ backgroundColor: swatch.hex }}
+                            >
+                              {isSelected && (
+                                <motion.span
+                                  layoutId="selectedYarnSwatchRing"
+                                  transition={{ type: 'spring', stiffness: 450, damping: 26 }}
+                                  className="absolute -inset-1.5 rounded-full border-2"
+                                  style={{ borderColor: PALETTE.berryRose }}
+                                />
+                              )}
+                            </motion.button>
+                          );
+                        })}
+                      </div>
+
+                      {/* Optional Custom Color Request Input */}
+                      {selectedItem.customizable && (
+                        <div className="mt-3">
+                          <input
+                            type="text"
+                            value={customColorNote}
+                            onChange={(e) => setCustomColorNote(e.target.value)}
+                            placeholder="Optional: request a custom color combo..."
+                            className="w-full px-3.5 py-2 rounded-2xl text-xs sm:text-sm outline-none transition-colors"
+                            style={{
+                              backgroundColor: PALETTE.bgMain,
+                              border: `1.5px solid ${PALETTE.border}`,
+                              color: PALETTE.textPrimary,
+                            }}
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Live Pre-filled Inquiry Message Preview */}
+                    <div
+                      className="p-3 sm:p-3.5 rounded-2xl"
+                      style={{
+                        backgroundColor: PALETTE.bgSurface,
+                        border: `1.5px solid ${PALETTE.border}`,
+                      }}
+                    >
+                      <span
+                        className="text-[10px] font-bold uppercase tracking-wider block mb-1"
+                        style={{ color: PALETTE.textMuted }}
+                      >
+                        Pre-filled Inquiry Message
+                      </span>
+                      <p className="text-xs sm:text-sm italic leading-relaxed" style={{ color: PALETTE.textPrimary }}>
+                        "{inquiryMessage}"
+                      </p>
+                    </div>
+
+                    {/* Direct Inquiry Action Buttons */}
+                    <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+                      <motion.a
+                        href={whatsappUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        whileHover={{ y: -2 }}
+                        whileTap={{ scale: 0.96 }}
+                        className="flex-1 py-3 px-4 rounded-full text-xs sm:text-sm font-bold text-white inline-flex items-center justify-center gap-2 shadow-sm"
+                        style={{ backgroundColor: PALETTE.berryRose }}
+                      >
+                        <MessageCircle className="w-4 h-4" />
+                        Inquire on WhatsApp
+                      </motion.a>
+
+                      <motion.button
+                        type="button"
+                        whileHover={{ y: -2 }}
+                        whileTap={{ scale: 0.96 }}
+                        onClick={handleCopyMessage}
+                        className="py-3 px-4 rounded-full text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors"
+                        style={{
+                          backgroundColor: copied ? '#E6F4EA' : PALETTE.lavender,
+                          color: copied ? '#1E7E34' : PALETTE.textPrimary,
+                        }}
+                      >
+                        {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                        {copied ? 'Copied!' : 'Copy for Instagram DM'}
+                      </motion.button>
+                    </div>
                   </div>
                 </div>
               </div>
