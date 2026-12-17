@@ -1,0 +1,1713 @@
+import React, { useState, useEffect } from 'react';
+import {
+  motion,
+  AnimatePresence,
+  useScroll,
+  useSpring,
+  useTransform,
+} from 'framer-motion';
+import {
+  Heart,
+  Sparkles,
+  MessageCircle,
+  Copy,
+  Check,
+  X,
+  Clock,
+  Palette,
+  Scissors,
+  Send,
+  ChevronRight,
+  ArrowUp,
+} from 'lucide-react';
+
+// Inline Instagram SVG icon (compatible with all lucide-react versions)
+const Instagram = ({ className = 'w-4 h-4', ...props }) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+    <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+  </svg>
+);
+
+// ============================================================================
+// 1. EASY-TO-EDIT SHOP CONFIGURATION
+//    Update these values with your mom's brand name and contact info before
+//    deploying to Vercel or Netlify.
+// ============================================================================
+const SHOP_CONFIG = {
+  brandName: "Alka's Handicrafts",
+  tagline: 'Handmade with love, stitched to order',
+  // Replace with your mom's WhatsApp number (country code + number, no + or spaces)
+  whatsappNumber: '',
+  instagramHandle: 'littleyarn_tales',
+};
+
+// ============================================================================
+// 2. PASTEL BOUTIQUE DESIGN TOKENS (Locked Theme)
+// ============================================================================
+const PALETTE = {
+  bgMain: '#FFF5F7',        // Blush Cream
+  bgSurface: '#FAF0EB',     // Soft Warm Linen
+  bgCard: '#FFFFFF',
+  lavender: '#F3E8F5',      // Soft Lavender highlight
+  lavenderDeep: '#B392C4',  // Deeper Lavender accent
+  roseClay: '#D98A9C',      // Primary accent
+  berryRose: '#B86377',     // Deeper Berry Rose for buttons/active states
+  buttercream: '#F4D58D',   // Warm pastel accent for yarn balls
+  textPrimary: '#5C4742',   // Warm Cocoa
+  textMuted: '#8C746E',     // Muted Cocoa
+  border: '#F2DFE4',        // Soft pastel border
+  headingFont: "'Quicksand', system-ui, sans-serif",
+  bodyFont: "'Nunito', system-ui, sans-serif",
+};
+
+const CATEGORIES = [
+  'All',
+  'Bags & Pouches',
+  'Gifts & Plushies',
+  'Home Decor',
+  'Wearables',
+];
+
+// ============================================================================
+// 3. CATALOG ITEMS (Matches catalog.json Structure)
+//    To add a new item:
+//    1. Drop the edited .webp/.jpg image into /public/images/
+//    2. Paste a new object into this array.
+// ============================================================================
+const CATALOG_ITEMS = [
+  {
+    id: 'earphone-holder-bag-buddy',
+    title: 'Earphone Holder Bag Buddy',
+    category: 'Bags & Pouches',
+    image: '/images/earphone-holder-bag-buddy.webp',
+    description:
+      'An adorable hand-crocheted cat pouch designed to hug your purse or backpack strap while keeping your earphones or AirPods snug and easy to reach. Made to order with soft cotton-blend yarn and charming embroidered details.',
+    colors: [
+      { name: 'Cream', hex: '#F5EFE0' },
+      { name: 'Cocoa Brown', hex: '#6B4226' },
+      { name: 'Berry Red', hex: '#C94C4C' },
+    ],
+    customizable: true,
+    leadTime: '3–5 days',
+    featured: true,
+  },
+  {
+    id: 'cute-sun-keychain',
+    title: 'Cute Sun Keychain',
+    category: 'Gifts & Plushies',
+    image: '/images/cute-sun-keychain.webp',
+    description:
+      'A cheerful little pocket-sized sun with scalloped tangerine rays and a hand-stitched smile. Lightweight and sturdy on a silver keyring—perfect for brightening up keys, totes, or backpacks.',
+    colors: [
+      { name: 'Sunshine Yellow', hex: '#F5D033' },
+      { name: 'Tangerine Orange', hex: '#FF7A1A' },
+    ],
+    customizable: true,
+    leadTime: '2–3 days',
+    featured: true,
+  },
+  {
+    id: 'daisy-granny-square-tote',
+    title: 'Daisy Granny Square Tote',
+    category: 'Bags & Pouches',
+    image: '/images/daisy-granny-square-tote.webp',
+    description:
+      'A roomy everyday tote stitched from classic floral granny squares with sturdy cotton straps. Ideal for books, farmers market runs, or sunny weekend outings.',
+    colors: [
+      { name: 'Blush Pink', hex: '#F2B8C6' },
+      { name: 'Oatmeal Cream', hex: '#F5EFE0' },
+      { name: 'Buttercup', hex: '#F3D27A' },
+    ],
+    customizable: true,
+    leadTime: '5–7 days',
+    featured: false,
+  },
+  {
+    id: 'cloud-coaster-set',
+    title: 'Cloud Coaster Set',
+    category: 'Home Decor',
+    image: '/images/cloud-coaster-set.webp',
+    description:
+      'A dreamy set of four scalloped cloud coasters stitched from absorbent 100% cotton yarn. Brings a soft handmade touch to your coffee table or study desk.',
+    colors: [
+      { name: 'Cloud White', hex: '#FAF8F5' },
+      { name: 'Soft Lavender', hex: '#DCC6E8' },
+      { name: 'Rose Mist', hex: '#E8B4C2' },
+    ],
+    customizable: true,
+    leadTime: '2–3 days',
+    featured: false,
+  },
+  {
+    id: 'pastel-bow-hair-scrunchie',
+    title: 'Pastel Bow Hair Scrunchie',
+    category: 'Wearables',
+    image: '/images/pastel-bow-hair-scrunchie.webp',
+    description:
+      'A ruffled, gentle-hold crochet scrunchie finished with a delicate hand-stitched ribbon bow. Soft on hair and sweet enough to wear on your wrist too.',
+    colors: [
+      { name: 'Rose Clay', hex: '#D98A9C' },
+      { name: 'Lilac Mist', hex: '#CDB8DF' },
+      { name: 'Vanilla Cream', hex: '#F6EFE2' },
+    ],
+    customizable: true,
+    leadTime: '1–2 days',
+    featured: false,
+  },
+  {
+    id: 'mini-strawberry-pouch',
+    title: 'Mini Strawberry Pouch',
+    category: 'Bags & Pouches',
+    image: '/images/mini-strawberry-pouch.webp',
+    description:
+      'A sweet drawstring berry pouch with leafy green ties and tiny stitched seeds. Just the right size for coins, rings, lip balm, or wired earphones.',
+    colors: [
+      { name: 'Strawberry Pink', hex: '#E57A93' },
+      { name: 'Sage Leaf', hex: '#8FB093' },
+      { name: 'Cream', hex: '#F5EFE0' },
+    ],
+    customizable: true,
+    leadTime: '2–3 days',
+    featured: false,
+  },
+  {
+    id: 'cozy-ribbed-cup-sleeve',
+    title: 'Cozy Ribbed Cup Sleeve',
+    category: 'Home Decor',
+    image: '/images/cozy-ribbed-cup-sleeve.webp',
+    description:
+      'Reusable textured coffee and iced-latte sleeve with a tiny wooden button accent. Keeps hands comfortable and fits standard cafe cups and tumblers.',
+    colors: [
+      { name: 'Warm Latte', hex: '#D8B99C' },
+      { name: 'Dusty Rose', hex: '#D98A9C' },
+      { name: 'Oatmeal', hex: '#EFE6D8' },
+    ],
+    customizable: true,
+    leadTime: '1–2 days',
+    featured: false,
+  },
+  {
+    id: 'lavender-pocket-bunny',
+    title: 'Lavender Pocket Bunny',
+    category: 'Gifts & Plushies',
+    image: '/images/lavender-pocket-bunny.webp',
+    description:
+      'A palm-sized amigurumi bunny with floppy ears, rosy cheeks, and embroidered sleepy eyes. Stuffed with soft hypoallergenic fill for a heartfelt little gift.',
+    colors: [
+      { name: 'Soft Lavender', hex: '#CDB8DF' },
+      { name: 'Cream', hex: '#F5EFE0' },
+      { name: 'Blush', hex: '#F2B8C6' },
+    ],
+    customizable: true,
+    leadTime: '3–4 days',
+    featured: false,
+  },
+];
+
+// ============================================================================
+// 4. BESPOKE PASTEL BOUTIQUE SVG FALLBACK ARTWORK
+//    Gracefully renders when /public/images/... is not yet present so the
+//    catalog looks boutique-ready immediately.
+// ============================================================================
+function CrochetFallbackArt({ id }) {
+  switch (id) {
+    case 'earphone-holder-bag-buddy':
+      return (
+        <svg viewBox="0 0 240 300" className="w-full h-full">
+          {/* Soft pastel studio backdrop */}
+          <defs>
+            <linearGradient id="bgBuddy" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#FFF5F7" />
+              <stop offset="100%" stopColor="#F6E9EE" />
+            </linearGradient>
+          </defs>
+          <rect width="240" height="300" fill="url(#bgBuddy)" />
+
+          {/* Lavender purse strap & bag corner */}
+          <path d="M148 0 L176 185 L196 185 L168 0 Z" fill="#A68BA8" />
+          <path d="M153 0 L180 185" stroke="#C5AFC7" strokeWidth="2" strokeDasharray="4 4" />
+          <path d="M0 195 Q115 182 220 192 L205 300 L0 300 Z" fill="#9E82A0" />
+          <path d="M0 205 Q115 192 215 202" stroke="#BDA6BF" strokeWidth="2" fill="none" />
+
+          {/* Cream Crochet Cat Body */}
+          <rect x="64" y="128" width="96" height="86" rx="28" fill="#F8F2E4" stroke="#E2D5BE" strokeWidth="2.5" />
+          {/* Little crochet legs */}
+          <ellipse cx="92" cy="212" rx="16" ry="12" fill="#F8F2E4" stroke="#E2D5BE" strokeWidth="2.2" />
+          <ellipse cx="140" cy="204" rx="16" ry="11" fill="#F8F2E4" stroke="#E2D5BE" strokeWidth="2.2" />
+
+          {/* Cat Head */}
+          <ellipse cx="106" cy="108" rx="46" ry="38" fill="#FAF5E8" stroke="#E2D5BE" strokeWidth="2.5" />
+          {/* Left Cream Ear */}
+          <ellipse cx="70" cy="80" rx="14" ry="15" transform="rotate(-18 70 80)" fill="#FAF5E8" stroke="#E2D5BE" strokeWidth="2.2" />
+          {/* Right Cocoa Brown Ear */}
+          <ellipse cx="136" cy="74" rx="16" ry="13" transform="rotate(14 136 74)" fill="#6B4226" stroke="#53311A" strokeWidth="2" />
+
+          {/* Forehead Stripes */}
+          <path d="M98 76 L101 86 M112 75 L113 85" stroke="#7A4F30" strokeWidth="2.4" strokeLinecap="round" />
+
+          {/* Cute Googly Eyes */}
+          <circle cx="92" cy="104" r="7" fill="#FFFFFF" stroke="#D1C7B7" strokeWidth="1.4" />
+          <circle cx="93" cy="105" r="3.5" fill="#2A2321" />
+          <circle cx="123" cy="101" r="7" fill="#FFFFFF" stroke="#D1C7B7" strokeWidth="1.4" />
+          <circle cx="124" cy="102" r="3.5" fill="#2A2321" />
+
+          {/* Red Nose & Whiskers */}
+          <path d="M104 111 Q109 108 114 111 Q109 116 104 111 Z" fill="#C94C4C" />
+          <path d="M109 114 L109 120" stroke="#7A4F30" strokeWidth="2" strokeLinecap="round" />
+          <path d="M84 115 L97 116 M84 122 L97 120" stroke="#7A4F30" strokeWidth="2" strokeLinecap="round" />
+          <path d="M121 114 L134 112 M122 119 L135 119" stroke="#7A4F30" strokeWidth="2" strokeLinecap="round" />
+
+          {/* Wrapping Arms hugging the strap */}
+          <rect x="78" y="132" width="112" height="22" rx="11" fill="#FAF5E8" stroke="#E2D5BE" strokeWidth="2.2" />
+          {/* Cocoa Brown Paw */}
+          <circle cx="150" cy="143" r="14" fill="#6B4226" stroke="#53311A" strokeWidth="2" />
+          {/* Subtle crochet stitch lines */}
+          <path d="M80 168 H148 M82 182 H148 M86 196 H144" stroke="#E6DAC4" strokeWidth="1.6" strokeDasharray="4 4" />
+        </svg>
+      );
+
+    case 'cute-sun-keychain':
+      return (
+        <svg viewBox="0 0 240 300" className="w-full h-full">
+          <defs>
+            <linearGradient id="bgSun" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#FFF5F7" />
+              <stop offset="100%" stopColor="#FAF0EB" />
+            </linearGradient>
+          </defs>
+          <rect width="240" height="300" fill="url(#bgSun)" />
+
+          {/* Silver Keyring & Chain */}
+          <circle cx="120" cy="70" r="24" fill="none" stroke="#B7B2B5" strokeWidth="5" />
+          <circle cx="120" cy="70" r="24" fill="none" stroke="#E2DEE0" strokeWidth="2" />
+          <rect x="116" y="94" width="8" height="14" rx="4" fill="none" stroke="#9F9A9D" strokeWidth="3" />
+          <rect x="116" y="106" width="8" height="14" rx="4" fill="none" stroke="#9F9A9D" strokeWidth="3" />
+
+          {/* Scalloped Tangerine Orange Sun Rays */}
+          <g transform="translate(120, 182)">
+            {Array.from({ length: 14 }).map((_, i) => (
+              <ellipse
+                key={i}
+                cx="0"
+                cy="-58"
+                rx="10"
+                ry="16"
+                transform={`rotate(${(i * 360) / 14})`}
+                fill="#FF7A1A"
+                stroke="#E8650A"
+                strokeWidth="1.8"
+              />
+            ))}
+            {/* Outer Orange Ring */}
+            <circle cx="0" cy="0" r="54" fill="#FF852B" />
+            {/* Sunshine Yellow Center */}
+            <circle cx="0" cy="0" r="44" fill="#F5D033" stroke="#E2BA1E" strokeWidth="2" />
+            {/* Crochet spiral texture */}
+            <circle cx="0" cy="0" r="32" fill="none" stroke="#E5BE20" strokeWidth="1.6" strokeDasharray="4 4" />
+            <circle cx="0" cy="0" r="20" fill="none" stroke="#E5BE20" strokeWidth="1.6" strokeDasharray="3 4" />
+            {/* Embroidered Eyes & Smile */}
+            <circle cx="-15" cy="-4" r="4.5" fill="#2A221F" />
+            <circle cx="15" cy="-4" r="4.5" fill="#2A221F" />
+            <path d="M-11 12 Q0 22 12 11" fill="none" stroke="#2A221F" strokeWidth="3.5" strokeLinecap="round" />
+          </g>
+        </svg>
+      );
+
+    case 'daisy-granny-square-tote':
+      return (
+        <svg viewBox="0 0 240 300" className="w-full h-full">
+          <rect width="240" height="300" fill="#FAF0EB" />
+          <path d="M84 115 C84 62, 156 62, 156 115" fill="none" stroke="#D98A9C" strokeWidth="9" strokeLinecap="round" />
+          <rect x="52" y="112" width="136" height="128" rx="16" fill="#F7EFE4" stroke="#E0D2C1" strokeWidth="3" />
+          {/* 4 Granny Squares */}
+          {[
+            { x: 86, y: 144 },
+            { x: 154, y: 144 },
+            { x: 86, y: 206 },
+            { x: 154, y: 206 },
+          ].map((sq, idx) => (
+            <g key={idx} transform={`translate(${sq.x}, ${sq.y})`}>
+              <rect x="-28" y="-26" width="56" height="52" rx="8" fill="#F9E5EC" stroke="#E5C0CE" strokeWidth="1.8" />
+              <circle cx="0" cy="-10" r="6" fill="#FFFFFF" />
+              <circle cx="0" cy="10" r="6" fill="#FFFFFF" />
+              <circle cx="-10" cy="0" r="6" fill="#FFFFFF" />
+              <circle cx="10" cy="0" r="6" fill="#FFFFFF" />
+              <circle cx="0" cy="0" r="6" fill="#F3D27A" />
+            </g>
+          ))}
+        </svg>
+      );
+
+    case 'cloud-coaster-set':
+      return (
+        <svg viewBox="0 0 240 300" className="w-full h-full">
+          <rect width="240" height="300" fill="#F6EEF7" />
+          {/* Back Lavender Coaster */}
+          <g transform="translate(132, 132)">
+            <circle cx="0" cy="0" r="56" fill="#E6D5EE" stroke="#CFAFD9" strokeWidth="3" strokeDasharray="8 5" />
+            <circle cx="0" cy="0" r="42" fill="#EFE3F5" />
+          </g>
+          {/* Front Cloud White Coaster */}
+          <g transform="translate(106, 178)">
+            <circle cx="0" cy="0" r="58" fill="#FFFFFF" stroke="#E8C6D0" strokeWidth="3.5" strokeDasharray="9 5" />
+            <circle cx="0" cy="0" r="42" fill="#FFF7F9" stroke="#F1D8E0" strokeWidth="2" />
+            <circle cx="0" cy="0" r="24" fill="#FCEBF0" />
+          </g>
+        </svg>
+      );
+
+    case 'pastel-bow-hair-scrunchie':
+      return (
+        <svg viewBox="0 0 240 300" className="w-full h-full">
+          <rect width="240" height="300" fill="#FFF2F5" />
+          {/* Ruffled Scrunchie Ring */}
+          <g transform="translate(120, 146)">
+            {Array.from({ length: 12 }).map((_, i) => (
+              <circle
+                key={i}
+                cx="0"
+                cy="-44"
+                r="20"
+                transform={`rotate(${(i * 360) / 12})`}
+                fill="#E8A4B4"
+                stroke="#D48498"
+                strokeWidth="2"
+              />
+            ))}
+            <circle cx="0" cy="0" r="26" fill="#FFF2F5" />
+            {/* Ribbon Bow */}
+            <path d="M-4 46 L-36 32 L-30 62 Z" fill="#D98A9C" stroke="#B86377" strokeWidth="2" strokeLinejoin="round" />
+            <path d="M4 46 L36 32 L30 62 Z" fill="#D98A9C" stroke="#B86377" strokeWidth="2" strokeLinejoin="round" />
+            <path d="M-4 50 L-18 82 M4 50 L18 82" stroke="#D98A9C" strokeWidth="6" strokeLinecap="round" />
+            <circle cx="0" cy="48" r="8" fill="#B86377" />
+          </g>
+        </svg>
+      );
+
+    case 'mini-strawberry-pouch':
+      return (
+        <svg viewBox="0 0 240 300" className="w-full h-full">
+          <rect width="240" height="300" fill="#FAF0EB" />
+          {/* Drawstring Ties */}
+          <path d="M98 92 Q86 68 74 78 M142 92 Q154 68 166 78" fill="none" stroke="#8FB093" strokeWidth="4" strokeLinecap="round" />
+          {/* Strawberry Body */}
+          <path
+            d="M72 110 C68 188, 98 228, 120 232 C142 228, 172 188, 168 110 Z"
+            fill="#E57A93"
+            stroke="#CC6079"
+            strokeWidth="3"
+          />
+          {/* Leafy Crown */}
+          <path d="M68 112 L90 128 L108 110 L120 130 L132 110 L150 128 L172 112 L156 96 L84 96 Z" fill="#8FB093" stroke="#719476" strokeWidth="2" strokeLinejoin="round" />
+          {/* Stitched Cream Seeds */}
+          {[
+            [98, 148], [120, 152], [142, 148],
+            [106, 178], [134, 178], [120, 204],
+          ].map(([cx, cy], idx) => (
+            <ellipse key={idx} cx={cx} cy={cy} rx="3" ry="5" fill="#FAF3E3" />
+          ))}
+        </svg>
+      );
+
+    case 'cozy-ribbed-cup-sleeve':
+      return (
+        <svg viewBox="0 0 240 300" className="w-full h-full">
+          <rect width="240" height="300" fill="#FFF5F7" />
+          {/* Minimalist Cup Silhouette */}
+          <path d="M76 74 L164 74 L150 238 L90 238 Z" fill="#FFFFFF" stroke="#E8D8DC" strokeWidth="2.5" />
+          <rect x="70" y="64" width="100" height="14" rx="7" fill="#F4E8EC" stroke="#E2CDD4" strokeWidth="2" />
+          {/* Ribbed Crochet Sleeve */}
+          <path d="M80 124 L160 124 L154 196 L86 196 Z" fill="#D8B99C" stroke="#C29F80" strokeWidth="2.5" />
+          {[96, 112, 128, 144].map((x) => (
+            <line key={x} x1={x} y1="128" x2={x - (x > 120 ? 2 : -2)} y2="192" stroke="#C29F80" strokeWidth="2" strokeDasharray="5 4" />
+          ))}
+          {/* Wooden Button */}
+          <circle cx="120" cy="160" r="10" fill="#9A7254" stroke="#7C583E" strokeWidth="2" />
+          <circle cx="117" cy="158" r="1.5" fill="#F5EFE0" />
+          <circle cx="123" cy="162" r="1.5" fill="#F5EFE0" />
+        </svg>
+      );
+
+    case 'lavender-pocket-bunny':
+    default:
+      return (
+        <svg viewBox="0 0 240 300" className="w-full h-full">
+          <rect width="240" height="300" fill="#F6EEF8" />
+          {/* Floppy Ears */}
+          <ellipse cx="94" cy="96" rx="16" ry="38" transform="rotate(-14 94 96)" fill="#D6C2E6" stroke="#BEA4D4" strokeWidth="2.5" />
+          <ellipse cx="146" cy="96" rx="16" ry="38" transform="rotate(14 146 96)" fill="#D6C2E6" stroke="#BEA4D4" strokeWidth="2.5" />
+          {/* Body */}
+          <ellipse cx="120" cy="204" rx="40" ry="36" fill="#D6C2E6" stroke="#BEA4D4" strokeWidth="2.5" />
+          <circle cx="120" cy="206" r="20" fill="#F5EFE0" fillOpacity="0.7" />
+          {/* Head */}
+          <circle cx="120" cy="146" r="42" fill="#DFCEF0" stroke="#BEA4D4" strokeWidth="2.5" />
+          {/* Sleepy Eyes & Rosy Cheeks */}
+          <path d="M98 144 Q105 151 112 144" fill="none" stroke="#5C4742" strokeWidth="2.6" strokeLinecap="round" />
+          <path d="M128 144 Q135 151 142 144" fill="none" stroke="#5C4742" strokeWidth="2.6" strokeLinecap="round" />
+          <ellipse cx="94" cy="154" rx="7" ry="4" fill="#F2A4B7" fillOpacity="0.65" />
+          <ellipse cx="146" cy="154" rx="7" ry="4" fill="#F2A4B7" fillOpacity="0.65" />
+          <path d="M117 154 L123 154 L120 158 Z" fill="#D98A9C" />
+        </svg>
+      );
+  }
+}
+
+// ============================================================================
+// 5. ITEM IMAGE WITH GRACEFUL FALLBACK COMPONENT
+// ============================================================================
+function CatalogImage({ item, className = '' }) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  if (imgFailed || !item.image) {
+    return (
+      <div className={`w-full h-full ${className}`}>
+        <CrochetFallbackArt id={item.id} />
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={item.image}
+      alt={item.title}
+      loading="lazy"
+      onError={() => setImgFailed(true)}
+      className={`w-full h-full object-cover ${className}`}
+    />
+  );
+}
+
+// ============================================================================
+// 6. CUTE ILLUSTRATED PASTEL YARN BALL SVG
+// ============================================================================
+function CuteYarnBallSVG({ color, highlight = '#FFFFFF', size = 84, showFace = true }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 100 100"
+      fill="none"
+      className="drop-shadow-sm select-none"
+    >
+      <circle cx="50" cy="50" r="42" fill={color} />
+      <circle cx="38" cy="34" r="22" fill={highlight} fillOpacity="0.18" />
+      <path d="M16 32 C34 22, 66 24, 84 40" stroke={highlight} strokeOpacity="0.48" strokeWidth="3.2" strokeLinecap="round" />
+      <path d="M11 50 C30 38, 68 42, 89 58" stroke={highlight} strokeOpacity="0.4" strokeWidth="3" strokeLinecap="round" />
+      <path d="M18 70 C38 58, 68 62, 82 74" stroke={highlight} strokeOpacity="0.34" strokeWidth="2.8" strokeLinecap="round" />
+      <path d="M30 14 C24 38, 32 68, 46 89" stroke="#5C4742" strokeOpacity="0.12" strokeWidth="3" strokeLinecap="round" />
+      <path d="M52 10 C42 36, 48 68, 64 88" stroke="#5C4742" strokeOpacity="0.1" strokeWidth="2.8" strokeLinecap="round" />
+      <path d="M72 16 C64 38, 68 62, 78 80" stroke={highlight} strokeOpacity="0.32" strokeWidth="2.6" strokeLinecap="round" />
+      <circle cx="50" cy="50" r="42" stroke="#5C4742" strokeOpacity="0.08" strokeWidth="2" />
+
+      {showFace && (
+        <g>
+          <circle cx="39" cy="50" r="2.6" fill="#5C4742" />
+          <circle cx="61" cy="50" r="2.6" fill="#5C4742" />
+          <circle cx="38.2" cy="49" r="0.9" fill="#FFFFFF" />
+          <circle cx="60.2" cy="49" r="0.9" fill="#FFFFFF" />
+          <ellipse cx="33" cy="54.5" rx="4" ry="2.2" fill="#FF9AA2" fillOpacity="0.6" />
+          <ellipse cx="67" cy="54.5" rx="4" ry="2.2" fill="#FF9AA2" fillOpacity="0.6" />
+          <path d="M46 53.5 Q50 57.5 54 53.5" stroke="#5C4742" strokeWidth="2" strokeLinecap="round" fill="none" />
+        </g>
+      )}
+    </svg>
+  );
+}
+
+// ============================================================================
+// 7. SCROLL-DRIVEN UNWINDING YARN BALLS BACKGROUND LAYER
+// ============================================================================
+function BackgroundUnwindingYarn({ scrollYProgress }) {
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 110,
+    damping: 24,
+    restDelta: 0.001,
+  });
+
+  // Main plied yarn strand unwinds smoothly from top-right to bottom
+  const mainPathLength = useTransform(smoothProgress, [0, 1], [0.06, 1]);
+  const primaryRotate = useTransform(smoothProgress, [0, 1], [0, 720]);
+  const primaryScale = useTransform(smoothProgress, [0, 1], [1, 0.78]);
+
+  // Secondary pastel yarn balls spin & unwind curly tails in their scroll zones
+  const accent1Rotate = useTransform(smoothProgress, [0, 1], [0, -540]);
+  const accent1Tail = useTransform(smoothProgress, [0.12, 0.52], [0.08, 1]);
+
+  const accent2Rotate = useTransform(smoothProgress, [0, 1], [0, 540]);
+  const accent2Tail = useTransform(smoothProgress, [0.4, 0.84], [0.08, 1]);
+
+  const accent3Rotate = useTransform(smoothProgress, [0, 1], [0, -360]);
+  const accent3Tail = useTransform(smoothProgress, [0.65, 1], [0.08, 1]);
+
+  const mainYarnPath =
+    'M 1085 100 C 1155 250, 925 335, 1020 465 C 1100 570, 960 635, 880 575 C 810 520, 920 425, 1010 515 C 1120 625, 1140 815, 940 935 C 700 1075, 220 975, 130 1175 C 60 1325, 240 1435, 180 1555 C 120 1675, 290 1755, 460 1725 C 720 1680, 1060 1735, 1040 1915 C 1025 2035, 820 2115, 620 2145';
+
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden z-0">
+      {/* Full-page Unwinding Plied Yarn Trail */}
+      <svg viewBox="0 0 1200 2200" preserveAspectRatio="none" className="w-full h-full opacity-40 sm:opacity-50">
+        <motion.path
+          d={mainYarnPath}
+          fill="none"
+          stroke={PALETTE.roseClay}
+          strokeWidth="5"
+          strokeLinecap="round"
+          style={{ pathLength: mainPathLength }}
+        />
+        <motion.path
+          d={mainYarnPath}
+          fill="none"
+          stroke="#FFFFFF"
+          strokeOpacity="0.7"
+          strokeWidth="2.2"
+          strokeDasharray="5 11"
+          strokeLinecap="round"
+          style={{ pathLength: mainPathLength }}
+        />
+      </svg>
+
+      {/* Primary Unwinding Smiling Yarn Ball (Top-Right) */}
+      <motion.div
+        style={{ rotate: primaryRotate, scale: primaryScale }}
+        className="absolute top-8 right-2 sm:top-10 sm:right-8 lg:right-12 opacity-90"
+      >
+        <CuteYarnBallSVG color={PALETTE.roseClay} size={86} showFace={true} />
+      </motion.div>
+
+      {/* Secondary Lavender Yarn Ball (Left Margin, Mid-Catalog) */}
+      <div className="absolute top-[36%] -left-5 sm:left-3 lg:left-8 flex items-start opacity-80">
+        <motion.div style={{ rotate: accent1Rotate }}>
+          <CuteYarnBallSVG color={PALETTE.lavenderDeep} size={68} showFace={false} />
+        </motion.div>
+        <svg viewBox="0 0 120 180" className="w-24 h-36 -ml-4 mt-6 overflow-visible">
+          <motion.path
+            d="M 10 15 C 65 25, 95 65, 55 95 C 25 118, 70 145, 105 168"
+            fill="none"
+            stroke={PALETTE.lavenderDeep}
+            strokeWidth="3.5"
+            strokeLinecap="round"
+            style={{ pathLength: accent1Tail }}
+          />
+          <motion.path
+            d="M 10 15 C 65 25, 95 65, 55 95 C 25 118, 70 145, 105 168"
+            fill="none"
+            stroke="#FFFFFF"
+            strokeOpacity="0.65"
+            strokeWidth="1.5"
+            strokeDasharray="4 8"
+            strokeLinecap="round"
+            style={{ pathLength: accent1Tail }}
+          />
+        </svg>
+      </div>
+
+      {/* Secondary Buttercream Yarn Ball (Right Margin, Lower-Mid) */}
+      <div className="absolute top-[66%] -right-4 sm:right-4 lg:right-10 flex items-start flex-row-reverse opacity-85">
+        <motion.div style={{ rotate: accent2Rotate }}>
+          <CuteYarnBallSVG color={PALETTE.buttercream} size={74} showFace={true} />
+        </motion.div>
+        <svg viewBox="0 0 120 180" className="w-24 h-36 -mr-4 mt-6 overflow-visible">
+          <motion.path
+            d="M 110 15 C 55 30, 25 75, 65 105 C 95 128, 45 150, 15 170"
+            fill="none"
+            stroke="#E3BC62"
+            strokeWidth="3.5"
+            strokeLinecap="round"
+            style={{ pathLength: accent2Tail }}
+          />
+          <motion.path
+            d="M 110 15 C 55 30, 25 75, 65 105 C 95 128, 45 150, 15 170"
+            fill="none"
+            stroke="#FFFFFF"
+            strokeOpacity="0.65"
+            strokeWidth="1.5"
+            strokeDasharray="4 8"
+            strokeLinecap="round"
+            style={{ pathLength: accent2Tail }}
+          />
+        </svg>
+      </div>
+
+      {/* Secondary Rose Clay Yarn Ball (Left Margin, Near Footer) */}
+      <div className="hidden sm:flex absolute bottom-20 left-6 lg:left-14 items-center opacity-75">
+        <motion.div style={{ rotate: accent3Rotate }}>
+          <CuteYarnBallSVG color={PALETTE.roseClay} size={58} showFace={false} />
+        </motion.div>
+        <svg viewBox="0 0 140 80" className="w-28 h-16 -ml-3 overflow-visible">
+          <motion.path
+            d="M 8 40 C 42 12, 72 68, 108 36 C 122 24, 132 30, 136 42"
+            fill="none"
+            stroke={PALETTE.roseClay}
+            strokeWidth="3"
+            strokeLinecap="round"
+            style={{ pathLength: accent3Tail }}
+          />
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+// ============================================================================
+// 8. FLOATING INTERACTIVE MINI YARN-BALL SCROLL COMPANION (Bottom-Right)
+// ============================================================================
+function FloatingYarnCompanion({ scrollYProgress }) {
+  const [burstKey, setBurstKey] = useState(0);
+  const [showTopHint, setShowTopHint] = useState(false);
+
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 140,
+    damping: 22,
+  });
+  const ballRotate = useTransform(smoothProgress, [0, 1], [0, 720]);
+
+  useEffect(() => {
+    return scrollYProgress.on('change', (latest) => {
+      setShowTopHint(latest > 0.2);
+    });
+  }, [scrollYProgress]);
+
+  const handleClick = () => {
+    setBurstKey((prev) => prev + 1);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const burstParticles = [
+    { x: -22, y: -26, delay: 0 },
+    { x: 20, y: -28, delay: 0.03 },
+    { x: 0, y: -34, delay: 0.05 },
+    { x: -28, y: -6, delay: 0.02 },
+  ];
+
+  return (
+    <div className="fixed bottom-5 right-5 z-40">
+      <motion.button
+        type="button"
+        onClick={handleClick}
+        whileHover={{ scale: 1.1 }}
+        whileTap={{ scale: 0.85 }}
+        transition={{ type: 'spring', stiffness: 450, damping: 18 }}
+        title={showTopHint ? 'Wind back to top!' : 'Cute yarn companion'}
+        aria-label="Scroll back to top"
+        className="relative w-14 h-14 rounded-full flex items-center justify-center shadow-lg backdrop-blur-md"
+        style={{
+          backgroundColor: 'rgba(255, 255, 255, 0.92)',
+          border: `1.5px solid ${PALETTE.border}`,
+        }}
+      >
+        <svg className="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 60 60">
+          <circle cx="30" cy="30" r="26" fill="none" stroke={PALETTE.border} strokeWidth="2.5" />
+          <motion.circle
+            cx="30"
+            cy="30"
+            r="26"
+            fill="none"
+            stroke={PALETTE.roseClay}
+            strokeWidth="3"
+            strokeLinecap="round"
+            style={{ pathLength: smoothProgress }}
+          />
+        </svg>
+
+        <motion.div style={{ rotate: ballRotate }} className="relative z-10">
+          <CuteYarnBallSVG color={PALETTE.roseClay} size={36} showFace={true} />
+        </motion.div>
+
+        {showTopHint && (
+          <span
+            className="absolute -top-1.5 -right-1 w-5 h-5 rounded-full flex items-center justify-center text-white shadow-sm"
+            style={{ backgroundColor: PALETTE.berryRose }}
+          >
+            <ArrowUp className="w-3 h-3" />
+          </span>
+        )}
+      </motion.button>
+
+      <AnimatePresence>
+        {burstKey > 0 && (
+          <div key={burstKey} className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            {burstParticles.map((p, idx) => (
+              <motion.span
+                key={idx}
+                initial={{ opacity: 1, scale: 0.4, x: 0, y: 0 }}
+                animate={{ opacity: 0, scale: 1.1, x: p.x, y: p.y }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.65, delay: p.delay, ease: 'easeOut' }}
+                className="absolute"
+                style={{ color: PALETTE.roseClay }}
+              >
+                {idx % 2 === 0 ? (
+                  <Heart className="w-3 h-3" fill={PALETTE.roseClay} />
+                ) : (
+                  <Sparkles className="w-3 h-3 text-amber-400" />
+                )}
+              </motion.span>
+            ))}
+          </div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+// ============================================================================
+// 9. BOUNCY FAVORITE HEART BUTTON WITH SPARKLE/HEART BURST
+// ============================================================================
+function FavoriteHeartButton({ isFav, onToggle }) {
+  const [burstKey, setBurstKey] = useState(0);
+
+  const handleClick = (e) => {
+    e.stopPropagation();
+    if (!isFav) setBurstKey((prev) => prev + 1);
+    onToggle();
+  };
+
+  const particles = [
+    { x: -18, y: -20, rotate: -25, delay: 0 },
+    { x: 18, y: -22, rotate: 25, delay: 0.03 },
+    { x: 0, y: -28, rotate: 0, delay: 0.05 },
+    { x: -24, y: -4, rotate: -40, delay: 0.02 },
+    { x: 24, y: -4, rotate: 40, delay: 0.04 },
+  ];
+
+  return (
+    <div className="relative">
+      <motion.button
+        type="button"
+        onClick={handleClick}
+        whileHover={{ scale: 1.12 }}
+        whileTap={{ scale: 0.8 }}
+        transition={{ type: 'spring', stiffness: 500, damping: 18 }}
+        aria-label={isFav ? 'Remove from favorites' : 'Save to favorites'}
+        className="w-9 h-9 rounded-full flex items-center justify-center shadow-sm backdrop-blur-md transition-colors"
+        style={{
+          backgroundColor: 'rgba(255, 255, 255, 0.9)',
+          color: isFav ? '#E25574' : PALETTE.textMuted,
+        }}
+      >
+        <motion.div
+          animate={isFav ? { scale: [1, 1.38, 0.92, 1.08, 1] } : { scale: 1 }}
+          transition={{ duration: 0.45 }}
+        >
+          <Heart className="w-4 h-4" fill={isFav ? '#E25574' : 'none'} />
+        </motion.div>
+      </motion.button>
+
+      <AnimatePresence>
+        {burstKey > 0 && isFav && (
+          <div key={burstKey} className="pointer-events-none absolute inset-0 flex items-center justify-center">
+            {particles.map((p, idx) => (
+              <motion.span
+                key={idx}
+                initial={{ opacity: 1, scale: 0.3, x: 0, y: 0 }}
+                animate={{ opacity: 0, scale: 1, x: p.x, y: p.y, rotate: p.rotate }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.65, delay: p.delay, ease: 'easeOut' }}
+                className="absolute text-[#E25574]"
+              >
+                {idx % 2 === 0 ? (
+                  <Heart className="w-2.5 h-2.5" fill="#E25574" />
+                ) : (
+                  <Sparkles className="w-2.5 h-2.5 text-amber-400" />
+                )}
+              </motion.span>
+            ))}
+          </div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+// ============================================================================
+// 10. MAIN APPLICATION COMPONENT
+// ============================================================================
+export default function App() {
+  const [activeCategory, setActiveCategory] = useState('All');
+  const [favorites, setFavorites] = useState({});
+  const [selectedItem, setSelectedItem] = useState(null);
+  const [selectedColor, setSelectedColor] = useState('');
+  const [customColorNote, setCustomColorNote] = useState('');
+  const [copied, setCopied] = useState(false);
+
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, {
+    stiffness: 180,
+    damping: 28,
+    restDelta: 0.001,
+  });
+
+  // Load Quicksand & Nunito Google Fonts
+  useEffect(() => {
+    const link = document.createElement('link');
+    link.href =
+      'https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=Quicksand:wght@500;600;700&display=swap';
+    link.rel = 'stylesheet';
+    document.head.appendChild(link);
+    return () => {
+      document.head.removeChild(link);
+    };
+  }, []);
+
+  // Close modal on Escape key
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setSelectedItem(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const favoriteItems = CATALOG_ITEMS.filter((item) => favorites[item.id]);
+
+  const filteredItems = CATALOG_ITEMS.filter((item) => {
+    if (activeCategory !== 'All' && item.category !== activeCategory) return false;
+    return true;
+  });
+
+  const toggleFavorite = (id) => {
+    setFavorites((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const openModal = (item) => {
+    setSelectedItem(item);
+    setSelectedColor(item.colors?.[0]?.name || 'Cream');
+    setCustomColorNote('');
+    setCopied(false);
+  };
+
+  // Build live-updating inquiry message
+  const chosenColorText = customColorNote.trim()
+    ? `${selectedColor} (Custom note: ${customColorNote.trim()})`
+    : selectedColor;
+
+  const inquiryMessage = selectedItem
+    ? `Hi! I'd love to order the ${selectedItem.title} in ${chosenColorText}. Could you let me know how we can get started?`
+    : '';
+
+  const whatsappUrl = `https://wa.me/${SHOP_CONFIG.whatsappNumber}?text=${encodeURIComponent(
+    inquiryMessage
+  )}`;
+
+  const handleCopyMessage = () => {
+    if (!inquiryMessage) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(inquiryMessage).then(() => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2200);
+      });
+    } else {
+      const textarea = document.createElement('textarea');
+      textarea.value = inquiryMessage;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2200);
+      } catch {
+        // Silent fallback
+      }
+      document.body.removeChild(textarea);
+    }
+  };
+
+  return (
+    <div
+      className="relative min-h-screen overflow-x-clip selection:bg-[#F3E8F5] selection:text-[#5C4742]"
+      style={{
+        backgroundColor: PALETTE.bgMain,
+        color: PALETTE.textPrimary,
+        fontFamily: PALETTE.bodyFont,
+      }}
+    >
+      {/* Scroll-Driven Unwinding Yarn Background */}
+      <BackgroundUnwindingYarn scrollYProgress={scrollYProgress} />
+
+      {/* Top Scroll Progress Bar (Rose Clay to Soft Lavender Gradient) */}
+      <motion.div
+        style={{
+          scaleX,
+          background: `linear-gradient(90deg, ${PALETTE.berryRose}, ${PALETTE.roseClay}, ${PALETTE.lavenderDeep})`,
+        }}
+        className="fixed top-0 left-0 right-0 h-1.5 origin-left z-50"
+      />
+
+      {/* ====================================================================
+          COMPACT EDITORIAL HEADER (No Big Hero Photo — Catalog Right Below!)
+          ==================================================================== */}
+      <header className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-6">
+        {/* Brand Identity & Cozy Pills */}
+        <div className="text-center max-w-2xl mx-auto">
+          <motion.div
+            initial={{ opacity: 0, y: -10, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ type: 'spring', stiffness: 320, damping: 22 }}
+            className="inline-flex items-center justify-center mb-3"
+          >
+            <motion.div
+              animate={{ rotate: [-6, 6, -6] }}
+              transition={{ repeat: Infinity, duration: 4.5, ease: 'easeInOut' }}
+              className="w-14 h-14 rounded-3xl flex items-center justify-center shadow-sm"
+              style={{
+                backgroundColor: PALETTE.lavender,
+                border: `1.5px solid ${PALETTE.border}`,
+              }}
+            >
+              <CuteYarnBallSVG color={PALETTE.roseClay} size={38} showFace={true} />
+            </motion.div>
+          </motion.div>
+
+          <motion.h1
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45 }}
+            className="text-3xl sm:text-5xl font-bold tracking-tight"
+            style={{ fontFamily: PALETTE.headingFont, color: PALETTE.textPrimary }}
+          >
+            {SHOP_CONFIG.brandName}
+          </motion.h1>
+
+          <motion.p
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, delay: 0.08 }}
+            className="mt-2 text-sm sm:text-base leading-relaxed"
+            style={{ color: PALETTE.textMuted }}
+          >
+            {SHOP_CONFIG.tagline} — browse our handmade pieces, pick your favorite yarn colors, and send a quick message to order.
+          </motion.p>
+
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, delay: 0.14 }}
+            className="mt-4 flex flex-wrap items-center justify-center gap-2"
+          >
+            {['100% Handmade', 'Made to Order', 'Custom Yarn Colors'].map((badge) => (
+              <span
+                key={badge}
+                className="px-3.5 py-1 rounded-full text-xs font-semibold inline-flex items-center gap-1.5"
+                style={{
+                  backgroundColor: PALETTE.lavender,
+                  color: PALETTE.textPrimary,
+                }}
+              >
+                <Sparkles className="w-3 h-3" style={{ color: PALETTE.roseClay }} />
+                {badge}
+              </span>
+            ))}
+          </motion.div>
+        </div>
+      </header>
+
+      {/* ====================================================================
+          INTERACTIVE CATALOG SECTION
+          ==================================================================== */}
+      <main className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+        {/* Category Filter Tabs with Sliding layoutId Pill */}
+        <div className="flex items-center justify-start sm:justify-center gap-1.5 overflow-x-auto pb-3 mb-7 no-scrollbar">
+          {CATEGORIES.map((cat) => {
+            const isActive = activeCategory === cat;
+            return (
+              <motion.button
+                key={cat}
+                type="button"
+                onClick={() => setActiveCategory(cat)}
+                whileTap={{ scale: 0.94 }}
+                className="relative px-4 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap rounded-full transition-colors"
+                style={{
+                  color: isActive ? '#FFFFFF' : PALETTE.textMuted,
+                }}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="activeCategoryPill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+                    className="absolute inset-0 rounded-full shadow-sm"
+                    style={{ backgroundColor: PALETTE.berryRose }}
+                  />
+                )}
+                <span className="relative z-10">{cat}</span>
+              </motion.button>
+            );
+          })}
+        </div>
+
+        {/* 4:5 Portrait Boutique Catalog Grid */}
+        <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <AnimatePresence mode="popLayout">
+            {filteredItems.map((item, idx) => {
+              const isFav = !!favorites[item.id];
+              return (
+                <motion.article
+                  key={item.id}
+                  layout
+                  initial={{ opacity: 0, y: 24, scale: 0.96 }}
+                  whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.92 }}
+                  viewport={{ once: true, amount: 0.12 }}
+                  transition={{
+                    type: 'spring',
+                    stiffness: 260,
+                    damping: 24,
+                    delay: Math.min(idx * 0.04, 0.2),
+                  }}
+                  whileHover={{ y: -6 }}
+                  whileTap={{ scale: 0.985 }}
+                  onClick={() => openModal(item)}
+                  className="cursor-pointer rounded-3xl overflow-hidden flex flex-col group backdrop-blur-md"
+                  style={{
+                    backgroundColor: 'rgba(255, 255, 255, 0.62)',
+                    border: '1.5px solid rgba(255, 255, 255, 0.85)',
+                    boxShadow: '0 12px 30px -10px rgba(217, 138, 156, 0.16)',
+                  }}
+                >
+                  {/* 4:5 Portrait Image Frame */}
+                  <div
+                    className="relative aspect-[4/5] w-full overflow-hidden"
+                    style={{ backgroundColor: 'rgba(250, 240, 235, 0.65)' }}
+                  >
+                    <CatalogImage
+                      item={item}
+                      className="group-hover:scale-105 transition-transform duration-500 ease-out"
+                    />
+
+                    {/* Top Overlay: Lead Time Pill & Favorite Heart */}
+                    <div className="absolute top-3 left-3 right-3 flex items-center justify-between z-10">
+                      <span
+                        className="px-3 py-1 rounded-full text-[11px] font-bold shadow-sm backdrop-blur-md inline-flex items-center gap-1"
+                        style={{
+                          backgroundColor: 'rgba(255, 255, 255, 0.88)',
+                          color: PALETTE.berryRose,
+                        }}
+                      >
+                        <Clock className="w-3 h-3" />
+                        {item.leadTime}
+                      </span>
+
+                      <FavoriteHeartButton
+                        isFav={isFav}
+                        onToggle={() => toggleFavorite(item.id)}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Card Details */}
+                  <div className="p-4 flex-1 flex flex-col justify-between">
+                    <div>
+                      <span
+                        className="text-[11px] font-bold uppercase tracking-wider"
+                        style={{ color: PALETTE.roseClay }}
+                      >
+                        {item.category}
+                      </span>
+                      <h3
+                        className="mt-0.5 text-lg font-bold leading-snug"
+                        style={{ fontFamily: PALETTE.headingFont, color: PALETTE.textPrimary }}
+                      >
+                        {item.title}
+                      </h3>
+                      <p
+                        className="mt-1.5 text-xs line-clamp-2 leading-relaxed"
+                        style={{ color: PALETTE.textMuted }}
+                      >
+                        {item.description}
+                      </p>
+                    </div>
+
+                    {/* Bottom Row: Color Swatch Dots + Inquire Link */}
+                    <div
+                      className="mt-4 pt-3 border-t flex items-center justify-between"
+                      style={{ borderColor: PALETTE.border }}
+                    >
+                      <div className="flex items-center -space-x-1">
+                        {item.colors.map((c) => (
+                          <span
+                            key={c.name}
+                            title={c.name}
+                            className="w-4 h-4 rounded-full border border-white shadow-sm"
+                            style={{ backgroundColor: c.hex }}
+                          />
+                        ))}
+                      </div>
+
+                      <span
+                        className="inline-flex items-center gap-0.5 text-xs font-bold group-hover:translate-x-0.5 transition-transform"
+                        style={{ color: PALETTE.berryRose }}
+                      >
+                        Inquire
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </span>
+                    </div>
+                  </div>
+                </motion.article>
+              );
+            })}
+          </AnimatePresence>
+        </motion.div>
+      </main>
+
+      {/* ====================================================================
+          COMPACT "HOW MADE-TO-ORDER WORKS" 3-STEP STRIP
+          ==================================================================== */}
+      <section
+        className="relative z-10 py-14 border-y backdrop-blur-[2px]"
+        style={{ backgroundColor: 'rgba(250, 240, 235, 0.72)', borderColor: PALETTE.border }}
+      >
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.3 }}
+            transition={{ type: 'spring', stiffness: 240, damping: 24 }}
+            className="text-center mb-9"
+          >
+            <span className="text-xs font-bold uppercase tracking-widest" style={{ color: PALETTE.roseClay }}>
+              Simple & Personal
+            </span>
+            <h2
+              className="mt-1 text-2xl sm:text-3xl font-bold"
+              style={{ fontFamily: PALETTE.headingFont, color: PALETTE.textPrimary }}
+            >
+              How Made-to-Order Works
+            </h2>
+          </motion.div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {[
+              {
+                icon: Scissors,
+                title: '1. Pick a Design',
+                desc: 'Browse the catalog and tap any handmade crochet piece you love.',
+                bg: PALETTE.lavender,
+              },
+              {
+                icon: Palette,
+                title: '2. Choose Your Colors',
+                desc: 'Select from our yarn swatches or type in a custom color request.',
+                bg: '#FCE8EF',
+              },
+              {
+                icon: Send,
+                title: '3. Send a Quick Message',
+                desc: 'Tap WhatsApp or copy the pre-filled message for Instagram DM!',
+                bg: PALETTE.lavender,
+              },
+            ].map((step, i) => {
+              const Icon = step.icon;
+              return (
+                <motion.div
+                  key={step.title}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.25 }}
+                  transition={{ type: 'spring', stiffness: 240, damping: 22, delay: i * 0.08 }}
+                  whileHover={{ y: -4 }}
+                  className="p-6 rounded-3xl text-center flex flex-col items-center backdrop-blur-md"
+                  style={{
+                    backgroundColor: 'rgba(255, 255, 255, 0.72)',
+                    border: '1.5px solid rgba(255, 255, 255, 0.85)',
+                    boxShadow: '0 8px 24px -8px rgba(217, 138, 156, 0.14)',
+                  }}
+                >
+                  <div
+                    className="w-12 h-12 rounded-2xl flex items-center justify-center mb-3.5"
+                    style={{ backgroundColor: step.bg, color: PALETTE.berryRose }}
+                  >
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <h3 className="text-base font-bold mb-1" style={{ fontFamily: PALETTE.headingFont }}>
+                    {step.title}
+                  </h3>
+                  <p className="text-xs sm:text-sm leading-relaxed" style={{ color: PALETTE.textMuted }}>
+                    {step.desc}
+                  </p>
+                </motion.div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ====================================================================
+          WARM HANDMADE FOOTER
+          ==================================================================== */}
+      <footer className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 text-center">
+        <div
+          className="p-7 sm:p-9 rounded-3xl flex flex-col items-center backdrop-blur-md"
+          style={{
+            backgroundColor: 'rgba(255, 255, 255, 0.72)',
+            border: '1.5px solid rgba(255, 255, 255, 0.85)',
+            boxShadow: '0 10px 28px -10px rgba(217, 138, 156, 0.14)',
+          }}
+        >
+          <h3 className="text-xl sm:text-2xl font-bold" style={{ fontFamily: PALETTE.headingFont }}>
+            Have a Custom Crochet Idea?
+          </h3>
+          <p className="mt-1.5 text-sm max-w-md" style={{ color: PALETTE.textMuted }}>
+            Message us directly to chat about custom colors, gift wrapping, or something special stitched just for you.
+          </p>
+
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+            <motion.a
+              href={`https://wa.me/${SHOP_CONFIG.whatsappNumber}?text=${encodeURIComponent(
+                `Hi! I'd love to inquire about a custom crochet piece from ${SHOP_CONFIG.brandName}.`
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              whileHover={{ y: -2 }}
+              whileTap={{ scale: 0.95 }}
+              className="px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold text-white inline-flex items-center gap-2 shadow-sm"
+              style={{ backgroundColor: PALETTE.berryRose }}
+            >
+              <MessageCircle className="w-4 h-4" />
+              Chat on WhatsApp
+            </motion.a>
+
+            <motion.a
+              href={`https://instagram.com/${SHOP_CONFIG.instagramHandle}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              whileHover={{ y: -2 }}
+              whileTap={{ scale: 0.95 }}
+              className="px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-2"
+              style={{
+                backgroundColor: PALETTE.lavender,
+                color: PALETTE.textPrimary,
+              }}
+            >
+              <Instagram className="w-4 h-4" style={{ color: PALETTE.berryRose }} />
+              @{SHOP_CONFIG.instagramHandle}
+            </motion.a>
+          </div>
+
+          <p className="mt-7 text-xs" style={{ color: PALETTE.textMuted }}>
+            © {new Date().getFullYear()} {SHOP_CONFIG.brandName} • Stitched by Hand with Love
+          </p>
+        </div>
+      </footer>
+
+      {/* ====================================================================
+          SPRING-ANIMATED ITEM DETAIL & INQUIRY MODAL
+          ==================================================================== */}
+      <AnimatePresence>
+        {selectedItem && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setSelectedItem(null)}
+            className="fixed inset-0 z-50 bg-[#3A2B28]/45 backdrop-blur-sm flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, y: 24 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.92, y: 16 }}
+              transition={{ type: 'spring', stiffness: 340, damping: 26 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-3xl relative shadow-2xl"
+              style={{
+                backgroundColor: PALETTE.bgCard,
+                border: `1.5px solid ${PALETTE.border}`,
+              }}
+            >
+              {/* Close Button */}
+              <motion.button
+                type="button"
+                whileHover={{ rotate: 90 }}
+                whileTap={{ scale: 0.88 }}
+                onClick={() => setSelectedItem(null)}
+                aria-label="Close modal"
+                className="absolute top-4 right-4 z-20 w-9 h-9 rounded-full flex items-center justify-center shadow-sm"
+                style={{ backgroundColor: 'rgba(255,255,255,0.92)', color: PALETTE.textPrimary }}
+              >
+                <X className="w-4 h-4" />
+              </motion.button>
+
+              <div className="grid grid-cols-1 md:grid-cols-12">
+                {/* Left: 4:5 Product Artwork */}
+                <div
+                  className="md:col-span-5 aspect-[4/5] md:aspect-auto w-full overflow-hidden relative"
+                  style={{ backgroundColor: PALETTE.bgSurface }}
+                >
+                  <CatalogImage item={selectedItem} />
+                  <span
+                    className="absolute bottom-3 left-3 px-3 py-1 rounded-full text-[11px] font-bold shadow-sm backdrop-blur-md inline-flex items-center gap-1"
+                    style={{
+                      backgroundColor: 'rgba(255,255,255,0.9)',
+                      color: PALETTE.berryRose,
+                    }}
+                  >
+                    <Clock className="w-3 h-3" />
+                    Made to order in {selectedItem.leadTime}
+                  </span>
+                </div>
+
+                {/* Right: Details, Swatches, Custom Note & Inquiry Buttons */}
+                <div className="md:col-span-7 p-6 sm:p-7 space-y-5">
+                  <div>
+                    <span
+                      className="text-xs font-bold uppercase tracking-wider"
+                      style={{ color: PALETTE.roseClay }}
+                    >
+                      {selectedItem.category}
+                    </span>
+                    <h3
+                      className="mt-1 text-2xl sm:text-3xl font-bold leading-tight"
+                      style={{ fontFamily: PALETTE.headingFont, color: PALETTE.textPrimary }}
+                    >
+                      {selectedItem.title}
+                    </h3>
+                    <p className="mt-2 text-xs sm:text-sm leading-relaxed" style={{ color: PALETTE.textMuted }}>
+                      {selectedItem.description}
+                    </p>
+                  </div>
+
+                  {/* Interactive Yarn Color Swatches */}
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs font-bold uppercase tracking-wider" style={{ color: PALETTE.textPrimary }}>
+                        Choose Yarn Color
+                      </span>
+                      <span className="text-xs font-bold" style={{ color: PALETTE.berryRose }}>
+                        {selectedColor}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3">
+                      {selectedItem.colors.map((swatch) => {
+                        const isSelected = selectedColor === swatch.name;
+                        return (
+                          <motion.button
+                            key={swatch.name}
+                            type="button"
+                            whileHover={{ scale: 1.12 }}
+                            whileTap={{ scale: 0.86 }}
+                            onClick={() => setSelectedColor(swatch.name)}
+                            title={swatch.name}
+                            className="relative w-8 h-8 rounded-full border border-black/15 shadow-sm"
+                            style={{ backgroundColor: swatch.hex }}
+                          >
+                            {isSelected && (
+                              <motion.span
+                                layoutId="selectedYarnSwatchRing"
+                                transition={{ type: 'spring', stiffness: 450, damping: 26 }}
+                                className="absolute -inset-1.5 rounded-full border-2"
+                                style={{ borderColor: PALETTE.berryRose }}
+                              />
+                            )}
+                          </motion.button>
+                        );
+                      })}
+                    </div>
+
+                    {/* Optional Custom Color Request Input */}
+                    {selectedItem.customizable && (
+                      <div className="mt-3.5">
+                        <input
+                          type="text"
+                          value={customColorNote}
+                          onChange={(e) => setCustomColorNote(e.target.value)}
+                          placeholder="Optional: request a custom color combo (e.g. pastel blue & white)..."
+                          className="w-full px-3.5 py-2 rounded-2xl text-xs sm:text-sm outline-none transition-colors"
+                          style={{
+                            backgroundColor: PALETTE.bgMain,
+                            border: `1.5px solid ${PALETTE.border}`,
+                            color: PALETTE.textPrimary,
+                          }}
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Live Pre-filled Inquiry Message Preview */}
+                  <div
+                    className="p-3.5 rounded-2xl"
+                    style={{
+                      backgroundColor: PALETTE.bgSurface,
+                      border: `1.5px solid ${PALETTE.border}`,
+                    }}
+                  >
+                    <span
+                      className="text-[10px] font-bold uppercase tracking-wider block mb-1"
+                      style={{ color: PALETTE.textMuted }}
+                    >
+                      Pre-filled Inquiry Message
+                    </span>
+                    <p className="text-xs sm:text-sm italic leading-relaxed" style={{ color: PALETTE.textPrimary }}>
+                      "{inquiryMessage}"
+                    </p>
+                  </div>
+
+                  {/* Direct Inquiry Action Buttons */}
+                  <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+                    <motion.a
+                      href={whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      whileHover={{ y: -2 }}
+                      whileTap={{ scale: 0.96 }}
+                      className="flex-1 py-3 px-4 rounded-full text-xs sm:text-sm font-bold text-white inline-flex items-center justify-center gap-2 shadow-sm"
+                      style={{ backgroundColor: PALETTE.berryRose }}
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      Inquire on WhatsApp
+                    </motion.a>
+
+                    <motion.button
+                      type="button"
+                      whileHover={{ y: -2 }}
+                      whileTap={{ scale: 0.96 }}
+                      onClick={handleCopyMessage}
+                      className="py-3 px-4 rounded-full text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors"
+                      style={{
+                        backgroundColor: copied ? '#E6F4EA' : PALETTE.lavender,
+                        color: copied ? '#1E7E34' : PALETTE.textPrimary,
+                      }}
+                    >
+                      {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                      {copied ? 'Copied!' : 'Copy for Instagram DM'}
+                    </motion.button>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Floating Expandable Favorites Bubble (Bottom-Left) */}
+      <FloatingFavoritesBubble
+        favoriteItems={favoriteItems}
+        onRemoveFavorite={toggleFavorite}
+        onSelectItem={openModal}
+      />
+
+      {/* Floating Mini Yarn-Ball Scroll Companion (Bottom-Right) */}
+      <FloatingYarnCompanion scrollYProgress={scrollYProgress} />
+    </div>
+  );
+}
+
+// ============================================================================
+// 8B. FLOATING EXPANDABLE FAVORITES POPUP BUBBLE (Bottom-Left)
+// ============================================================================
+function FloatingFavoritesBubble({
+  favoriteItems,
+  onRemoveFavorite,
+  onSelectItem,
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const count = favoriteItems.length;
+
+  const allFavoritesMessage =
+    count > 0
+      ? `Hi! I'd love to inquire about ordering these handmade crochet pieces from ${SHOP_CONFIG.brandName}:\n${favoriteItems
+          .map((item, idx) => `${idx + 1}. ${item.title}`)
+          .join('\n')}\n\nCould you let me know availability and custom color options?`
+      : '';
+
+  const whatsappAllUrl = `https://wa.me/${SHOP_CONFIG.whatsappNumber}?text=${encodeURIComponent(
+    allFavoritesMessage
+  )}`;
+
+  return (
+    <div className="fixed bottom-5 left-5 z-40 flex flex-col items-start">
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.85, y: 16 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.88, y: 12 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 26 }}
+            className="origin-bottom-left mb-3 w-[calc(100vw-2.5rem)] max-w-xs sm:w-80 rounded-3xl overflow-hidden shadow-2xl backdrop-blur-xl"
+            style={{
+              backgroundColor: 'rgba(255, 255, 255, 0.84)',
+              border: '1.5px solid rgba(255, 255, 255, 0.9)',
+              boxShadow: '0 18px 40px -12px rgba(184, 99, 119, 0.28)',
+            }}
+          >
+            {/* Popup Header */}
+            <div
+              className="px-4 py-3.5 flex items-center justify-between border-b"
+              style={{ borderColor: PALETTE.border }}
+            >
+              <div className="flex items-center gap-2">
+                <Heart className="w-4 h-4 text-[#E25574]" fill="#E25574" />
+                <h3
+                  className="text-sm font-bold"
+                  style={{ fontFamily: PALETTE.headingFont, color: PALETTE.textPrimary }}
+                >
+                  Saved Favorites ({count})
+                </h3>
+              </div>
+              <motion.button
+                type="button"
+                whileHover={{ rotate: 90 }}
+                whileTap={{ scale: 0.88 }}
+                onClick={() => setIsOpen(false)}
+                aria-label="Close favorites popup"
+                className="w-7 h-7 rounded-full flex items-center justify-center transition-colors"
+                style={{ backgroundColor: PALETTE.lavender, color: PALETTE.textPrimary }}
+              >
+                <X className="w-3.5 h-3.5" />
+              </motion.button>
+            </div>
+
+            {/* Popup Body */}
+            <div className="p-3.5 max-h-72 overflow-y-auto">
+              {count === 0 ? (
+                <div className="py-6 px-3 text-center">
+                  <div
+                    className="w-11 h-11 rounded-2xl mx-auto mb-2.5 flex items-center justify-center"
+                    style={{ backgroundColor: PALETTE.lavender }}
+                  >
+                    <Heart className="w-5 h-5" style={{ color: PALETTE.roseClay }} />
+                  </div>
+                  <p
+                    className="text-sm font-bold"
+                    style={{ fontFamily: PALETTE.headingFont, color: PALETTE.textPrimary }}
+                  >
+                    Your wishlist is cozy & empty
+                  </p>
+                  <p className="text-xs mt-1 leading-relaxed" style={{ color: PALETTE.textMuted }}>
+                    Tap the little heart on any crochet piece to save it here for later.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  <AnimatePresence initial={false}>
+                    {favoriteItems.map((item) => (
+                      <motion.div
+                        key={item.id}
+                        layout
+                        initial={{ opacity: 0, x: -10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: -16, height: 0 }}
+                        transition={{ duration: 0.2 }}
+                        onClick={() => {
+                          setIsOpen(false);
+                          onSelectItem(item);
+                        }}
+                        className="flex items-center gap-3 p-2 rounded-2xl cursor-pointer transition-colors hover:bg-white/90"
+                        style={{
+                          backgroundColor: 'rgba(250, 240, 235, 0.72)',
+                          border: `1px solid ${PALETTE.border}`,
+                        }}
+                      >
+                        {/* Mini Thumbnail */}
+                        <div className="w-12 h-14 rounded-xl overflow-hidden shrink-0 bg-white/80">
+                          <CatalogImage item={item} />
+                        </div>
+
+                        {/* Item Info */}
+                        <div className="min-w-0 flex-1">
+                          <p
+                            className="text-xs font-bold truncate"
+                            style={{ fontFamily: PALETTE.headingFont, color: PALETTE.textPrimary }}
+                          >
+                            {item.title}
+                          </p>
+                          <p className="text-[11px] truncate" style={{ color: PALETTE.roseClay }}>
+                            {item.category}
+                          </p>
+                        </div>
+
+                        {/* Quick Remove Button */}
+                        <motion.button
+                          type="button"
+                          whileTap={{ scale: 0.85 }}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onRemoveFavorite(item.id);
+                          }}
+                          aria-label={`Remove ${item.title} from favorites`}
+                          className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 hover:bg-white transition-colors"
+                          style={{ color: PALETTE.textMuted }}
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </motion.button>
+                      </motion.div>
+                    ))}
+                  </AnimatePresence>
+                </div>
+              )}
+            </div>
+
+            {/* Popup Footer: Send All via WhatsApp */}
+            {count > 0 && (
+              <div className="p-3.5 pt-2 border-t" style={{ borderColor: PALETTE.border }}>
+                <motion.a
+                  href={whatsappAllUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  whileHover={{ y: -1 }}
+                  whileTap={{ scale: 0.96 }}
+                  className="w-full py-2.5 px-4 rounded-full text-xs font-bold text-white inline-flex items-center justify-center gap-2 shadow-sm"
+                  style={{ backgroundColor: PALETTE.berryRose }}
+                >
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  Send All via WhatsApp
+                </motion.a>
+              </div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Collapsed / Toggle Pill Bubble */}
+      <motion.button
+        type="button"
+        onClick={() => setIsOpen((prev) => !prev)}
+        whileHover={{ scale: 1.06 }}
+        whileTap={{ scale: 0.92 }}
+        transition={{ type: 'spring', stiffness: 450, damping: 20 }}
+        aria-label="Toggle saved favorites"
+        className="h-12 px-4 rounded-full flex items-center gap-2 shadow-lg backdrop-blur-md"
+        style={{
+          backgroundColor: isOpen ? PALETTE.berryRose : 'rgba(255, 255, 255, 0.92)',
+          color: isOpen ? '#FFFFFF' : PALETTE.textPrimary,
+          border: `1.5px solid ${isOpen ? PALETTE.berryRose : PALETTE.border}`,
+        }}
+      >
+        <Heart
+          className="w-4 h-4"
+          fill={isOpen ? '#FFFFFF' : count > 0 ? '#E25574' : 'none'}
+          color={isOpen ? '#FFFFFF' : '#E25574'}
+        />
+        <span className="text-xs sm:text-sm font-bold" style={{ fontFamily: PALETTE.headingFont }}>
+          Saved
+        </span>
+        <motion.span
+          key={count}
+          initial={{ scale: 0.5 }}
+          animate={{ scale: [1.3, 0.92, 1] }}
+          transition={{ type: 'spring', stiffness: 500, damping: 18 }}
+          className="min-w-[22px] h-[22px] px-1.5 rounded-full text-[11px] font-bold inline-flex items-center justify-center"
+          style={{
+            backgroundColor: isOpen ? 'rgba(255, 255, 255, 0.24)' : PALETTE.lavender,
+            color: isOpen ? '#FFFFFF' : PALETTE.berryRose,
+          }}
+        >
+          {count}
+        </motion.span>
+      </motion.button>
+    </div>
+  );
+}
