@@ -45,7 +45,7 @@ const Instagram = ({ className = 'w-4 h-4', ...props }) => (
 //    deploying to Vercel or Netlify.
 // ============================================================================
 const SHOP_CONFIG = {
-  brandName: "Alka's Handicrafts",
+  brandName: "Alka Handicrafts",
   tagline: 'Handmade with love, stitched to order',
   // Replace with your mom's WhatsApp number (country code + number, no + or spaces)
   whatsappNumber: '',
@@ -90,7 +90,7 @@ const CATALOG_ITEMS = [
     id: 'earphone-holder-bag-buddy',
     title: 'Earphone Holder Bag Buddy',
     category: 'Bags & Pouches',
-    image: '/images/earphone-holder-bag-buddy.webp',
+    image: '/images/earphone-holder-bag-buddy.png',
     description:
       'An adorable hand-crocheted cat pouch designed to hug your purse or backpack strap while keeping your earphones or AirPods snug and easy to reach. Made to order with soft cotton-blend yarn and charming embroidered details.',
     colors: [
@@ -106,7 +106,7 @@ const CATALOG_ITEMS = [
     id: 'cute-sun-keychain',
     title: 'Cute Sun Keychain',
     category: 'Gifts & Plushies',
-    image: '/images/cute-sun-keychain.webp',
+    image: '/images/cute-sun-keychain.png',
     description:
       'A cheerful little pocket-sized sun with scalloped tangerine rays and a hand-stitched smile. Lightweight and sturdy on a silver keyring—perfect for brightening up keys, totes, or backpacks.',
     colors: [
@@ -858,6 +858,23 @@ export default function App() {
     return () => {
       document.head.removeChild(link);
     };
+  }, []);
+
+  // Sync browser tab title bar & Pastel Boutique yarn-ball favicon
+  useEffect(() => {
+    document.title = `${SHOP_CONFIG.brandName} — ${SHOP_CONFIG.tagline}`;
+
+    const faviconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="28" fill="#FFF5F7"/><circle cx="50" cy="50" r="38" fill="#D98A9C"/><path d="M18 34 C36 24, 64 26, 82 40" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M14 50 C32 38, 66 42, 86 58" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="3.5" stroke-linecap="round" fill="none"/><path d="M22 68 C40 58, 66 62, 80 72" stroke="#FFFFFF" stroke-opacity="0.4" stroke-width="3.5" stroke-linecap="round" fill="none"/><circle cx="40" cy="50" r="3.5" fill="#5C4742"/><circle cx="60" cy="50" r="3.5" fill="#5C4742"/><path d="M46 54 Q50 58 54 54" stroke="#5C4742" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>`;
+    const faviconUrl = `data:image/svg+xml,${encodeURIComponent(faviconSvg)}`;
+
+    let iconLink = document.querySelector("link[rel~='icon']");
+    if (!iconLink) {
+      iconLink = document.createElement('link');
+      iconLink.rel = 'icon';
+      document.head.appendChild(iconLink);
+    }
+    iconLink.type = 'image/svg+xml';
+    iconLink.href = faviconUrl;
   }, []);
 
   // Close modal on Escape key
