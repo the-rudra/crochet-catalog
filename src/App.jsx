@@ -213,6 +213,38 @@ const CATALOG_ITEMS = [
     leadTime: '3–4 days',
     featured: false,
   },
+  {
+    id: 'lavender',
+    title: 'Handcrafted Lavender Bouquet',
+    category: 'Home Decor',
+    image: '/images/lavender.jpg',
+    description:
+      'A charming bundle of hand-crocheted lavender stems wrapped with rustic twine. Brings everlasting pastel beauty and a soothing handmade touch to any room without needing water or sunlight.',
+    colors: [
+      { name: 'Lavender Purple', hex: '#CDB8DF' },
+      { name: 'Sage Green', hex: '#8FB093' },
+      { name: 'Natural Twine', hex: '#D8B99C' },
+    ],
+    customizable: true,
+    leadTime: '3–5 days',
+    featured: true,
+  },
+  {
+    id: 'sunflower',
+    title: 'Sunny Crochet Sunflower',
+    category: 'Home Decor',
+    image: '/images/sunflower.jpg',
+    description:
+      'A vibrant and cheerful potted crochet sunflower with rich golden petals, textured dark brown center, and sturdy leaves. A lovely everlasting bloom to brighten up your desk, kitchen, or windowsill.',
+    colors: [
+      { name: 'Sunshine Yellow', hex: '#F5D033' },
+      { name: 'Chocolate Brown', hex: '#5C3A21' },
+      { name: 'Leaf Green', hex: '#719476' },
+    ],
+    customizable: true,
+    leadTime: '3–5 days',
+    featured: true,
+  },
 ];
 
 // ============================================================================
@@ -222,6 +254,48 @@ const CATALOG_ITEMS = [
 // ============================================================================
 function CrochetFallbackArt({ id }) {
   switch (id) {
+    case 'lavender':
+      return (
+        <svg viewBox="0 0 240 300" className="w-full h-full">
+          <rect width="240" height="300" fill="#F6EEF8" />
+          <path d="M120 250 L120 100" stroke="#8FB093" strokeWidth="6" strokeLinecap="round" />
+          {[110, 130, 150, 170, 190].map((y, i) => (
+            <g key={i} transform={`translate(120, ${y})`}>
+              <ellipse cx="-12" cy="0" rx="8" ry="12" transform="rotate(-30)" fill="#CDB8DF" />
+              <ellipse cx="12" cy="0" rx="8" ry="12" transform="rotate(30)" fill="#CDB8DF" />
+              <ellipse cx="0" cy="-10" rx="8" ry="12" fill="#B392C4" />
+            </g>
+          ))}
+          <path d="M100 210 Q120 230 140 210 Q120 240 100 210 Z" fill="#D8B99C" />
+        </svg>
+      );
+
+    case 'sunflower':
+      return (
+        <svg viewBox="0 0 240 300" className="w-full h-full">
+          <rect width="240" height="300" fill="#FFFBF0" />
+          {/* Pot */}
+          <path d="M84 180 L156 180 L146 250 L94 250 Z" fill="#D8B99C" stroke="#B8906B" strokeWidth="3" />
+          <rect x="76" y="170" width="88" height="14" rx="7" fill="#E6C5A0" stroke="#B8906B" strokeWidth="2.5" />
+          {/* Flower Center & Petals */}
+          <g transform="translate(120, 115)">
+            {Array.from({ length: 12 }).map((_, i) => (
+              <ellipse
+                key={i}
+                cx="0"
+                cy="-42"
+                rx="11"
+                ry="22"
+                transform={`rotate(${(i * 360) / 12})`}
+                fill="#F5D033"
+                stroke="#E2BA1E"
+                strokeWidth="2"
+              />
+            ))}
+            <circle cx="0" cy="0" r="32" fill="#5C3A21" stroke="#3D2412" strokeWidth="2.5" />
+          </g>
+        </svg>
+      );
     case 'earphone-holder-bag-buddy':
       return (
         <svg viewBox="0 0 240 300" className="w-full h-full">
