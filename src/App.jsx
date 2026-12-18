@@ -118,102 +118,6 @@ const CATALOG_ITEMS = [
     featured: true,
   },
   {
-    id: 'daisy-granny-square-tote',
-    title: 'Daisy Granny Square Tote',
-    category: 'Bags & Pouches',
-    image: '/images/daisy-granny-square-tote.webp',
-    description:
-      'A roomy everyday tote stitched from classic floral granny squares with sturdy cotton straps. Ideal for books, farmers market runs, or sunny weekend outings.',
-    colors: [
-      { name: 'Blush Pink', hex: '#F2B8C6' },
-      { name: 'Oatmeal Cream', hex: '#F5EFE0' },
-      { name: 'Buttercup', hex: '#F3D27A' },
-    ],
-    customizable: true,
-    leadTime: '5–7 days',
-    featured: false,
-  },
-  {
-    id: 'cloud-coaster-set',
-    title: 'Cloud Coaster Set',
-    category: 'Home Decor',
-    image: '/images/cloud-coaster-set.webp',
-    description:
-      'A dreamy set of four scalloped cloud coasters stitched from absorbent 100% cotton yarn. Brings a soft handmade touch to your coffee table or study desk.',
-    colors: [
-      { name: 'Cloud White', hex: '#FAF8F5' },
-      { name: 'Soft Lavender', hex: '#DCC6E8' },
-      { name: 'Rose Mist', hex: '#E8B4C2' },
-    ],
-    customizable: true,
-    leadTime: '2–3 days',
-    featured: false,
-  },
-  {
-    id: 'pastel-bow-hair-scrunchie',
-    title: 'Pastel Bow Hair Scrunchie',
-    category: 'Wearables',
-    image: '/images/pastel-bow-hair-scrunchie.webp',
-    description:
-      'A ruffled, gentle-hold crochet scrunchie finished with a delicate hand-stitched ribbon bow. Soft on hair and sweet enough to wear on your wrist too.',
-    colors: [
-      { name: 'Rose Clay', hex: '#D98A9C' },
-      { name: 'Lilac Mist', hex: '#CDB8DF' },
-      { name: 'Vanilla Cream', hex: '#F6EFE2' },
-    ],
-    customizable: true,
-    leadTime: '1–2 days',
-    featured: false,
-  },
-  {
-    id: 'mini-strawberry-pouch',
-    title: 'Mini Strawberry Pouch',
-    category: 'Bags & Pouches',
-    image: '/images/mini-strawberry-pouch.webp',
-    description:
-      'A sweet drawstring berry pouch with leafy green ties and tiny stitched seeds. Just the right size for coins, rings, lip balm, or wired earphones.',
-    colors: [
-      { name: 'Strawberry Pink', hex: '#E57A93' },
-      { name: 'Sage Leaf', hex: '#8FB093' },
-      { name: 'Cream', hex: '#F5EFE0' },
-    ],
-    customizable: true,
-    leadTime: '2–3 days',
-    featured: false,
-  },
-  {
-    id: 'cozy-ribbed-cup-sleeve',
-    title: 'Cozy Ribbed Cup Sleeve',
-    category: 'Home Decor',
-    image: '/images/cozy-ribbed-cup-sleeve.webp',
-    description:
-      'Reusable textured coffee and iced-latte sleeve with a tiny wooden button accent. Keeps hands comfortable and fits standard cafe cups and tumblers.',
-    colors: [
-      { name: 'Warm Latte', hex: '#D8B99C' },
-      { name: 'Dusty Rose', hex: '#D98A9C' },
-      { name: 'Oatmeal', hex: '#EFE6D8' },
-    ],
-    customizable: true,
-    leadTime: '1–2 days',
-    featured: false,
-  },
-  {
-    id: 'lavender-pocket-bunny',
-    title: 'Lavender Pocket Bunny',
-    category: 'Gifts & Plushies',
-    image: '/images/lavender-pocket-bunny.webp',
-    description:
-      'A palm-sized amigurumi bunny with floppy ears, rosy cheeks, and embroidered sleepy eyes. Stuffed with soft hypoallergenic fill for a heartfelt little gift.',
-    colors: [
-      { name: 'Soft Lavender', hex: '#CDB8DF' },
-      { name: 'Cream', hex: '#F5EFE0' },
-      { name: 'Blush', hex: '#F2B8C6' },
-    ],
-    customizable: true,
-    leadTime: '3–4 days',
-    featured: false,
-  },
-  {
     id: 'lavender',
     title: 'Handcrafted Lavender Bouquet',
     category: 'Home Decor',
@@ -1226,11 +1130,11 @@ export default function App() {
     restDelta: 0.001,
   });
 
-  // Load Quicksand & Nunito Google Fonts
+  // Load Pacifico, Quicksand & Nunito Google Fonts
   useEffect(() => {
     const link = document.createElement('link');
     link.href =
-      'https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=Quicksand:wght@500;600;700&display=swap';
+      'https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=Pacifico&family=Quicksand:wght@500;600;700&display=swap';
     link.rel = 'stylesheet';
     document.head.appendChild(link);
     return () => {
@@ -1367,39 +1271,114 @@ export default function App() {
         {/* Brand Identity & Cozy Pills */}
         <div className="text-center max-w-2xl mx-auto">
           <motion.div
-            initial={{ opacity: 0, y: -10, scale: 0.9 }}
+            initial={{ opacity: 0, y: 10, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 22 }}
-            className="inline-flex items-center justify-center mb-3"
+            transition={{ type: 'spring', stiffness: 280, damping: 24 }}
+            className="relative inline-flex flex-col items-center px-7 sm:px-12 pt-5 pb-4 rounded-[2.25rem] backdrop-blur-md"
+            style={{
+              background:
+                'linear-gradient(135deg, rgba(255,255,255,0.92) 0%, rgba(252,236,243,0.9) 52%, rgba(243,232,245,0.92) 100%)',
+              border: `1.5px solid ${PALETTE.border}`,
+              boxShadow:
+                '0 14px 34px -14px rgba(217, 138, 156, 0.3), 0 4px 12px -4px rgba(179, 146, 196, 0.16)',
+            }}
           >
-            <motion.div
-              animate={{ rotate: [-6, 6, -6] }}
-              transition={{ repeat: Infinity, duration: 4.5, ease: 'easeInOut' }}
-              className="w-14 h-14 rounded-3xl flex items-center justify-center shadow-sm"
+            {/* Inner dashed stitched border */}
+            <div
+              className="pointer-events-none absolute inset-2 rounded-[1.8rem] border border-dashed"
+              style={{ borderColor: PALETTE.border }}
+            />
+
+            {/* Floating corner badges */}
+            <motion.span
+              animate={{ y: [0, -3, 0], rotate: [-6, 6, -6] }}
+              transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+              className="absolute -top-2.5 -left-2.5 w-8 h-8 rounded-full flex items-center justify-center shadow-sm"
+              style={{
+                backgroundColor: PALETTE.bgCard,
+                border: `1.5px solid ${PALETTE.border}`,
+              }}
+              aria-hidden="true"
+            >
+              <Sparkles className="w-4 h-4" style={{ color: PALETTE.roseClay }} />
+            </motion.span>
+
+            <motion.span
+              animate={{ y: [0, -3, 0], rotate: [6, -6, 6] }}
+              transition={{ duration: 4.4, repeat: Infinity, ease: 'easeInOut', delay: 0.4 }}
+              className="absolute -top-2.5 -right-2.5 w-8 h-8 rounded-full flex items-center justify-center shadow-sm"
               style={{
                 backgroundColor: PALETTE.lavender,
                 border: `1.5px solid ${PALETTE.border}`,
               }}
+              aria-hidden="true"
             >
-              <CuteYarnBallSVG color={PALETTE.roseClay} size={38} showFace={true} />
-            </motion.div>
-          </motion.div>
+              <Heart
+                className="w-3.5 h-3.5"
+                style={{ color: PALETTE.berryRose }}
+                fill={PALETTE.roseClay}
+              />
+            </motion.span>
 
-          <motion.h1
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45 }}
-            className="text-3xl sm:text-5xl font-bold tracking-tight"
-            style={{ fontFamily: PALETTE.headingFont, color: PALETTE.textPrimary }}
-          >
-            {SHOP_CONFIG.brandName}
-          </motion.h1>
+            <h1
+              className="relative z-10 text-4xl sm:text-6xl tracking-wide leading-[1.85] pt-1 pb-4 sm:pb-5 px-4 select-none"
+              style={{
+                fontFamily: "'Pacifico', cursive",
+                backgroundImage: `linear-gradient(135deg, ${PALETTE.textPrimary} 0%, ${PALETTE.berryRose} 55%, ${PALETTE.lavenderDeep} 100%)`,
+                WebkitBackgroundClip: 'text',
+                backgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+                filter: 'drop-shadow(0 3px 0 rgba(255,255,255,0.9))',
+              }}
+            >
+              {SHOP_CONFIG.brandName}
+            </h1>
+
+            {/* Unwinding Yarn-Loop Plied Underline + Buttercream Yarn Ball */}
+            <div className="relative z-10 -mt-2 w-[260px] sm:w-[320px] h-[40px] sm:h-[48px]">
+              <svg
+                viewBox="0 0 320 48"
+                className="w-full h-full overflow-visible"
+                fill="none"
+                aria-hidden="true"
+              >
+                <motion.path
+                  d="M 16 20 C 75 32, 128 30, 152 20 C 158 17, 166 14, 163 24 C 160 34, 148 32, 154 22 C 160 12, 174 20, 198 24 C 230 30, 265 24, 286 22"
+                  stroke={PALETTE.roseClay}
+                  strokeWidth="4.2"
+                  strokeLinecap="round"
+                  initial={{ pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={{ duration: 1.4, delay: 0.25, ease: 'easeInOut' }}
+                />
+                <motion.path
+                  d="M 16 20 C 75 32, 128 30, 152 20 C 158 17, 166 14, 163 24 C 160 34, 148 32, 154 22 C 160 12, 174 20, 198 24 C 230 30, 265 24, 286 22"
+                  stroke="#FFFFFF"
+                  strokeOpacity="0.72"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeDasharray="6 6"
+                  initial={{ pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={{ duration: 1.4, delay: 0.25, ease: 'easeInOut' }}
+                />
+              </svg>
+
+              <motion.div
+                animate={{ rotate: 360 }}
+                transition={{ duration: 14, repeat: Infinity, ease: 'linear' }}
+                className="absolute right-0.5 sm:right-1 top-1/2 -translate-y-1/2"
+              >
+                <CuteYarnBallSVG color={PALETTE.buttercream} size={28} showFace={true} />
+              </motion.div>
+            </div>
+          </motion.div>
 
           <motion.p
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, delay: 0.08 }}
-            className="mt-2 text-sm sm:text-base leading-relaxed"
+            className="mt-4 text-sm sm:text-base leading-relaxed"
             style={{ color: PALETTE.textMuted }}
           >
             {SHOP_CONFIG.tagline} — browse our handmade pieces, pick your favorite yarn colors, and send a quick message to order.
