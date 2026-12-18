@@ -1,1 +1,58 @@
 @import "tailwindcss";
+
+/* Pastel Boutique Custom Scrollbars */
+html {
+  scroll-behavior: smooth;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #FAF0EB;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #D98A9C 0%, #B392C4 100%);
+  border-radius: 9999px;
+  border: 2px solid #FAF0EB;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #B86377 0%, #9B78B0 100%);
+}
+
+/* Slim floating-pill scrollbar for modals & popups */
+.boutique-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.boutique-scroll::-webkit-scrollbar-track {
+  background: transparent;
+  margin-block: 14px;
+}
+
+.boutique-scroll::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(217, 138, 156, 0.72) 0%, rgba(179, 146, 196, 0.72) 100%);
+  border-radius: 9999px;
+  border: none;
+}
+
+.boutique-scroll::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #B86377 0%, #9B78B0 100%);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #D98A9C #FAF0EB;
+  }
+
+  .boutique-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: #D98A9C transparent;
+  }
+}

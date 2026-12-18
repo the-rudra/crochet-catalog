@@ -649,12 +649,12 @@ function CrochetFallbackArt({ id }) {
 // ============================================================================
 // 5. ITEM IMAGE WITH GRACEFUL FALLBACK COMPONENT
 // ============================================================================
-function CatalogImage({ item, className = '' }) {
+function CatalogImage({ item, className = '', uncropped = false }) {
   const [imgFailed, setImgFailed] = useState(false);
 
   if (imgFailed || !item.image) {
     return (
-      <div className={`w-full h-full ${className}`}>
+      <div className={`${uncropped ? 'w-full aspect-[4/5]' : 'w-full h-full'} ${className}`}>
         <CrochetFallbackArt id={item.id} />
       </div>
     );
@@ -666,7 +666,7 @@ function CatalogImage({ item, className = '' }) {
       alt={item.title}
       loading="lazy"
       onError={() => setImgFailed(true)}
-      className={`w-full h-full object-cover ${className}`}
+      className={uncropped ? `w-full h-auto block ${className}` : `w-full h-full object-cover ${className}`}
     />
   );
 }
@@ -1714,7 +1714,7 @@ export default function App() {
               exit={{ opacity: 0, scale: 0.92, y: 16 }}
               transition={{ type: 'spring', stiffness: 340, damping: 26 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md md:max-w-3xl max-h-[85dvh] rounded-3xl relative shadow-2xl overflow-hidden flex flex-col"
+              className="w-full max-w-md md:max-w-3xl max-h-[88dvh] rounded-3xl relative shadow-2xl overflow-hidden flex flex-col"
               style={{
                 backgroundColor: PALETTE.bgCard,
                 border: `1.5px solid ${PALETTE.border}`,
@@ -1733,14 +1733,18 @@ export default function App() {
                 <X className="w-4 h-4" />
               </motion.button>
 
-              <div className="overflow-y-auto overscroll-contain flex-1">
+              <div className="boutique-scroll overflow-y-auto overscroll-contain flex-1 min-h-0">
                 <div className="grid grid-cols-1 md:grid-cols-12">
-                  {/* Left: Compact Product Artwork on Mobile, Full Height on Desktop */}
+                  {/* Left: Full Uncropped Product Artwork */}
                   <div
-                    className="md:col-span-5 h-56 sm:h-64 md:h-auto w-full overflow-hidden relative shrink-0"
+                    className="md:col-span-5 w-full relative shrink-0 md:flex md:items-center md:justify-center"
                     style={{ backgroundColor: PALETTE.bgSurface }}
                   >
-                    <CatalogImage item={selectedItem} />
+                    <CatalogImage
+                      item={selectedItem}
+                      uncropped={true}
+                      className="md:max-h-[75dvh] md:object-contain"
+                    />
                     <span
                       className="absolute bottom-3 left-3 px-3 py-1 rounded-full text-[11px] font-bold shadow-sm backdrop-blur-md inline-flex items-center gap-1"
                       style={{
@@ -1966,7 +1970,7 @@ function FloatingFavoritesBubble({
             </div>
 
             {/* Popup Body */}
-            <div className="p-3.5 max-h-72 overflow-y-auto">
+            <div className="boutique-scroll p-3.5 max-h-72 overflow-y-auto">
               {count === 0 ? (
                 <div className="py-6 px-3 text-center">
                   <div
