@@ -45,7 +45,7 @@ const Instagram = ({ className = 'w-4 h-4', ...props }) => (
 //    deploying to Vercel or Netlify.
 // ============================================================================
 const SHOP_CONFIG = {
-  brandName: "Alka Handicrafts",
+  brandName: "Little Yarn Tales",
   tagline: 'Handmade with love, stitched to order',
   // Replace with your mom's WhatsApp number (country code + number, no + or spaces)
   whatsappNumber: '',
@@ -805,6 +805,104 @@ function CuteYarnBallSVG({ color, highlight = '#FFFFFF', size = 84, showFace = t
 }
 
 // ============================================================================
+// 6B. BOUNCING YARN TRIO SPLASH PRELOADER
+// ============================================================================
+const SPLASH_YARN_BALLS = [
+  { id: 'rose', color: PALETTE.roseClay, delay: 0 },
+  { id: 'lavender', color: PALETTE.lavenderDeep, delay: 0.16 },
+  { id: 'buttercream', color: PALETTE.buttercream, delay: 0.32 },
+];
+
+function SplashLoader() {
+  return (
+    <motion.div
+      key="splash-loader"
+      initial={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.45, ease: 'easeInOut' }}
+      className="fixed inset-0 z-[60] flex flex-col items-center justify-center px-6"
+      style={{ backgroundColor: PALETTE.bgMain, fontFamily: PALETTE.bodyFont }}
+      aria-label="Loading storefront"
+    >
+      {/* Subtle dashed pastel rounded frame */}
+      <div
+        className="pointer-events-none absolute inset-4 sm:inset-7 rounded-[2rem] border-2 border-dashed"
+        style={{ borderColor: PALETTE.border }}
+      />
+
+      <div className="relative z-10 flex flex-col items-center text-center">
+        <span
+          className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.22em]"
+          style={{ color: PALETTE.roseClay }}
+        >
+          Handmade with Love
+        </span>
+        <h2
+          className="mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight"
+          style={{ fontFamily: PALETTE.headingFont, color: PALETTE.textPrimary }}
+        >
+          {SHOP_CONFIG.brandName}
+        </h2>
+
+        {/* Bouncing Yarn Trio + Rippling Pastel Thread */}
+        <div className="relative flex items-center justify-center w-[200px] h-[72px] my-6">
+          <svg
+            viewBox="0 0 200 72"
+            className="pointer-events-none absolute inset-0 w-full h-full overflow-visible"
+            fill="none"
+          >
+            <motion.path
+              d="M 22 36 Q 60 14, 100 36 T 178 36"
+              animate={{
+                d: [
+                  'M 22 36 Q 60 14, 100 36 T 178 36',
+                  'M 22 36 Q 60 54, 100 36 T 178 36',
+                  'M 22 36 Q 60 14, 100 36 T 178 36',
+                ],
+              }}
+              transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
+              stroke={PALETTE.roseClay}
+              strokeOpacity="0.38"
+              strokeWidth="3.5"
+              strokeLinecap="round"
+            />
+          </svg>
+
+          <div className="relative z-10 flex items-end gap-3.5">
+            {SPLASH_YARN_BALLS.map((ball) => (
+              <motion.div
+                key={ball.id}
+                animate={{
+                  y: [0, -18, 0],
+                  scaleX: [1, 0.92, 1.08, 1],
+                  scaleY: [1, 1.08, 0.9, 1],
+                }}
+                transition={{
+                  duration: 0.9,
+                  repeat: Infinity,
+                  ease: 'easeInOut',
+                  delay: ball.delay,
+                }}
+                style={{ transformOrigin: 'bottom center' }}
+              >
+                <CuteYarnBallSVG color={ball.color} size={42} showFace={true} />
+              </motion.div>
+            ))}
+          </div>
+        </div>
+
+        <p
+          className="text-sm font-semibold tracking-wide"
+          style={{ color: PALETTE.textMuted }}
+        >
+          Warming up the yarn basket...
+        </p>
+      </div>
+    </motion.div>
+  );
+}
+
+// ============================================================================
 // 7. SCROLL-DRIVEN UNWINDING YARN BALLS BACKGROUND LAYER
 // ============================================================================
 function BackgroundUnwindingYarn({ scrollYProgress }) {
@@ -1113,6 +1211,7 @@ function FavoriteHeartButton({ isFav, onToggle }) {
 // 10. MAIN APPLICATION COMPONENT
 // ============================================================================
 export default function App() {
+  const [showSplash, setShowSplash] = useState(true);
   const [activeCategory, setActiveCategory] = useState('All');
   const [favorites, setFavorites] = useState({});
   const [selectedItem, setSelectedItem] = useState(null);
@@ -1165,15 +1264,21 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Lock background page scroll while modal is open (prevents iOS scroll bleed)
+  // Dismiss initial splash preloader after ~1.3s
   useEffect(() => {
-    if (!selectedItem) return;
+    const timer = setTimeout(() => setShowSplash(false), 1300);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // Lock background page scroll while splash loader or modal is open (prevents iOS scroll bleed)
+  useEffect(() => {
+    if (!selectedItem && !showSplash) return;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = prevOverflow;
     };
-  }, [selectedItem]);
+  }, [selectedItem, showSplash]);
 
   const favoriteItems = CATALOG_ITEMS.filter((item) => favorites[item.id]);
 
@@ -1240,6 +1345,9 @@ export default function App() {
         fontFamily: PALETTE.bodyFont,
       }}
     >
+      {/* Bouncing Yarn Trio Splash Preloader */}
+      <AnimatePresence>{showSplash && <SplashLoader />}</AnimatePresence>
+
       {/* Scroll-Driven Unwinding Yarn Background */}
       <BackgroundUnwindingYarn scrollYProgress={scrollYProgress} />
 
