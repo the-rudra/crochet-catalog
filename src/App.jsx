@@ -292,6 +292,164 @@ const CATALOG_ITEMS = [
     leadTime: '1–2 days',
     featured: false,
   },
+  {
+    id: 'hanging-bellflower-planter',
+    title: 'Hanging Bellflower Planter',
+    category: 'Home Decor',
+    image: '/images/hanging-bellflower-planter.webp',
+    description:
+      'A charming miniature crochet hanging planter overflowing with cascading golden-yellow bellflowers and leafy green vines. Crafted with a crisp white basket and sturdy hanging loops—ideal for brightening a windowsill, desk corner, or car mirror.',
+    colors: [
+      { name: 'Marigold Yellow', hex: '#F7B128' },
+      { name: 'Leaf Green', hex: '#228B22' },
+      { name: 'Crisp White', hex: '#FAF8F5' },
+    ],
+    customizable: true,
+    leadTime: '4–6 days',
+    featured: false,
+  },
+  {
+    id: 'cobalt-bear-bag-buddy',
+    title: 'Cobalt Bear Bag Buddy',
+    category: 'Gifts & Plushies',
+    image: '/images/cobalt-bear-bag-buddy.webp',
+    description:
+      'A playful cobalt-blue crochet bear plushie designed to hug your purse or backpack strap with its snug arms. Detailed with fluffy cream ears and paws, a stitched smile, and expressive googly eyes for an instant dose of charm.',
+    colors: [
+      { name: 'Cobalt Blue', hex: '#154BB5' },
+      { name: 'Cream White', hex: '#F5EFE0' },
+      { name: 'Charcoal Black', hex: '#1F1F1F' },
+    ],
+    customizable: true,
+    leadTime: '3–5 days',
+    featured: false,
+  },
+  {
+    id: 'curly-blue-monster-bag-buddy',
+    title: 'Curly Blue Monster Bag Buddy',
+    category: 'Gifts & Plushies',
+    image: '/images/curly-blue-monster-bag-buddy.webp',
+    description:
+      'A quirky denim-blue crochet monster with a coiled neck that wraps securely around any handbag or backpack strap. Finished with popped white eyes, a chestnut-brown nose, and tiny white claws for a fun conversation starter.',
+    colors: [
+      { name: 'Denim Blue', hex: '#32588E' },
+      { name: 'Chestnut Brown', hex: '#6E4516' },
+      { name: 'Cloud White', hex: '#F5F5F5' },
+    ],
+    customizable: true,
+    leadTime: '3–5 days',
+    featured: false,
+  },
+  {
+    id: 'teal-ruffle-lip-balm-holder',
+    title: 'Teal Ruffle Lip Balm Holder',
+    category: 'Bags & Pouches',
+    image: '/images/teal-ruffle-lip-balm-holder.webp',
+    description:
+      'A snug deep-teal crochet lip balm pouch topped with a whimsical ruffled cap and frosty white trim. Clips right onto your handbag or keyring so your favorite lip balm is always within easy reach.',
+    colors: [
+      { name: 'Deep Teal', hex: '#0B4F5C' },
+      { name: 'Frost White', hex: '#F5F7F8' },
+    ],
+    customizable: true,
+    leadTime: '2–3 days',
+    featured: false,
+  },
+  {
+    id: 'classic-red-crochet-rose',
+    title: 'Classic Red Crochet Rose',
+    category: 'Home Decor',
+    image: '/images/classic-red-crochet-rose.webp',
+    description:
+      'An everlasting hand-crocheted crimson rose sculpted with layered petals, delicate sepals, and a finely veined green leaf. A romantic zero-maintenance bloom perfect for gifting, bedside vases, or study desks.',
+    colors: [
+      { name: 'Crimson Red', hex: '#B80F1E' },
+      { name: 'Leaf Green', hex: '#2B8A2E' },
+    ],
+    customizable: true,
+    leadTime: '3–4 days',
+    featured: false,
+  },
+  {
+    id: 'blush-pink-crochet-tulip',
+    title: 'Blush Pink Crochet Tulip',
+    category: 'Home Decor',
+    image: '/images/blush-pink-crochet-tulip.webp',
+    description:
+      'A delicate pastel blush-pink crochet tulip paired with a tall, slender leaf along a neatly wrapped green stem. Brings soft springtime warmth to any vase or makes a sweet handmade keepsake gift.',
+    colors: [
+      { name: 'Blush Pink', hex: '#F7C5C8' },
+      { name: 'Leaf Green', hex: '#228B22' },
+    ],
+    customizable: true,
+    leadTime: '2–3 days',
+    featured: false,
+  },
+  {
+    id: 'bumblebee-blooms-bouquet',
+    title: 'Bumblebee & Blooms Bouquet',
+    category: 'Home Decor',
+    image: '/images/bumblebee-blooms-bouquet.webp',
+    description:
+      'A joyful hand-crocheted bouquet bringing together a blush tulip, lavender sprig, sunny sunflower, and crimson rose topped with a smiling bumblebee. Carefully stitched to last forever as a vibrant centerpiece or celebratory gift.',
+    colors: [
+      { name: 'Sunshine Yellow', hex: '#F7B818' },
+      { name: 'Blush Pink', hex: '#F3BFC2' },
+      { name: 'Lavender Purple', hex: '#BA8EC4' },
+      { name: 'Crimson Red', hex: '#B80F1E' },
+      { name: 'Leaf Green', hex: '#228B22' },
+    ],
+    customizable: true,
+    leadTime: '5–7 days',
+    featured: false,
+  },
+  {
+    id: 'starry-crescent-moon-keychain',
+    title: 'Starry Crescent Moon Keychain',
+    category: 'Gifts & Plushies',
+    image: '/images/starry-crescent-moon-keychain.webp',
+    description:
+      'A dreamy midnight-navy crochet crescent moon keychain dotted with hand-embroidered white star stitches. Lightweight and durable on a silver keyring—a sweet celestial touch for keys, pouches, or backpacks.',
+    colors: [
+      { name: 'Midnight Navy', hex: '#2B3E63' },
+      { name: 'Star White', hex: '#F5F7FA' },
+    ],
+    customizable: true,
+    leadTime: '2–3 days',
+    featured: false,
+  },
+  {
+    id: 'blossom-strawberry-keychain',
+    title: 'Blossom Strawberry Keychain',
+    category: 'Gifts & Plushies',
+    image: '/images/blossom-strawberry-keychain.webp',
+    description:
+      'A juicy berry-red crochet strawberry keychain topped with leafy green sepals and a dainty white-and-yellow blossom. Attached to a sturdy silver keyring for adding cottagecore sweetness to keys or everyday bags.',
+    colors: [
+      { name: 'Berry Red', hex: '#B80F1E' },
+      { name: 'Leaf Green', hex: '#2B8A2E' },
+      { name: 'Blossom White', hex: '#FAF8F5' },
+      { name: 'Butter Yellow', hex: '#F5D033' },
+    ],
+    customizable: true,
+    leadTime: '2–3 days',
+    featured: false,
+  },
+  {
+    id: 'blossom-puff-crochet-bracelet',
+    title: 'Blossom Puff Crochet Bracelet',
+    category: 'Wearables',
+    image: '/images/blossom-puff-crochet-bracelet.webp',
+    description:
+      'A whimsical floral crochet bracelet woven with clusters of fluffy peach-blush puff blossoms along a vibrant green vine. Tied gently around the wrist or styled as a dainty hair wrap for an effortless handmade accent.',
+    colors: [
+      { name: 'Peach Blush', hex: '#F7C5BA' },
+      { name: 'Emerald Green', hex: '#1D7D1E' },
+    ],
+    customizable: true,
+    leadTime: '2–3 days',
+    featured: false,
+  },
 ];
 
 // ============================================================================
