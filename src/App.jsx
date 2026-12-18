@@ -245,6 +245,53 @@ const CATALOG_ITEMS = [
     leadTime: '3–5 days',
     featured: true,
   },
+  {
+    id: 'citrus-slice-keychain',
+    title: 'Citrus Slice Keychain',
+    category: 'Gifts & Plushies',
+    image: '/images/citrus-slice-keychain.webp',
+    description:
+      'A cheerful hand-crocheted citrus slice keychain featuring juicy segment detailing and crisp white border stitching. Available in zesty orange or sunny lemon on a sturdy silver keyring to brighten up your keys, tote, or backpack.',
+    colors: [
+      { name: 'Tangerine Orange', hex: '#FF8C1A' },
+      { name: 'Lemon Yellow', hex: '#F2D63D' },
+      { name: 'Crisp White', hex: '#FAF8F5' },
+    ],
+    customizable: true,
+    leadTime: '2–3 days',
+    featured: false,
+  },
+  {
+    id: 'puff-berry-keychain',
+    title: 'Puff Berry Keychain',
+    category: 'Gifts & Plushies',
+    image: '/images/puff-berry-keychain.webp',
+    description:
+      'A pair of textured puff-stitch berry keychains framed with ruffled forest-green leaf edges and sweet curly stems. Lightweight and charming on a silver keyring, available in soft blush pink or rich berry red.',
+    colors: [
+      { name: 'Blush Pink', hex: '#FAD2D8' },
+      { name: 'Crimson Red', hex: '#A61420' },
+      { name: 'Forest Green', hex: '#355326' },
+    ],
+    customizable: true,
+    leadTime: '2–3 days',
+    featured: false,
+  },
+  {
+    id: 'puffy-heart-bag-charm',
+    title: 'Puffy Heart Bag Charm',
+    category: 'Gifts & Plushies',
+    image: '/images/puffy-heart-bag-charm.webp',
+    description:
+      'A plump, softly stuffed amigurumi crochet heart finished with a sturdy matching yarn loop for hanging. Sweet as a bag charm, gift topper, or cozy keepsake in your choice of pastel pink or classic crimson red.',
+    colors: [
+      { name: 'Pastel Pink', hex: '#FAD2D8' },
+      { name: 'Crimson Red', hex: '#A61420' },
+    ],
+    customizable: true,
+    leadTime: '1–2 days',
+    featured: false,
+  },
 ];
 
 // ============================================================================
