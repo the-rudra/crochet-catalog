@@ -12,7 +12,7 @@ const DEFAULT_CATEGORIES = [
   'Wearables',
 ];
 const GEMINI_ENDPOINT =
-  'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+  'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent';
 
 export const config = {
   api: {
@@ -63,14 +63,65 @@ async function processImageBuffer(inputBuffer) {
     .toBuffer();
 }
 
+function unwrapMetadataCandidate(parsed) {
+  if (!parsed) return null;
+  if (Array.isArray(parsed)) {
+    const first = parsed.find((entry) => entry && typeof entry === 'object');
+    return unwrapMetadataCandidate(first || null);
+  }
+  if (typeof parsed !== 'object') return null;
+
+  const hasCoreFields =
+    typeof parsed.title === 'string' ||
+    typeof parsed.description === 'string' ||
+    typeof parsed.category === 'string' ||
+    typeof parsed.leadTime === 'string' ||
+    typeof parsed.lead_time === 'string' ||
+    Array.isArray(parsed.colors);
+
+  if (hasCoreFields) return parsed;
+
+  for (const key of ['metadata', 'item', 'product', 'data', 'result', 'response']) {
+    const nested = parsed[key];
+    if (nested && typeof nested === 'object') {
+      const unwrapped = unwrapMetadataCandidate(nested);
+      if (unwrapped) return unwrapped;
+    }
+  }
+  return parsed;
+}
+
 function extractJsonObject(rawText) {
-  if (!rawText) return null;
-  const cleaned = rawText
-    .replace(/^```json\s*/i, '')
-    .replace(/^```\s*/i, '')
-    .replace(/\s*```$/i, '')
-    .trim();
-  return JSON.parse(cleaned);
+  if (typeof rawText !== 'string' || !rawText.trim()) return null;
+
+  const trimmed = rawText.trim();
+  const fencedMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const withoutFences = fencedMatch
+    ? fencedMatch[1].trim()
+    : trimmed
+        .replace(/^```(?:json)?\s*/i, '')
+        .replace(/\s*```$/i, '')
+        .trim();
+
+  try {
+    return unwrapMetadataCandidate(JSON.parse(withoutFences));
+  } catch {
+    const firstBrace = withoutFences.indexOf('{');
+    const lastBrace = withoutFences.lastIndexOf('}');
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      return unwrapMetadataCandidate(
+        JSON.parse(withoutFences.slice(firstBrace, lastBrace + 1))
+      );
+    }
+    const firstBracket = withoutFences.indexOf('[');
+    const lastBracket = withoutFences.lastIndexOf(']');
+    if (firstBracket !== -1 && lastBracket > firstBracket) {
+      return unwrapMetadataCandidate(
+        JSON.parse(withoutFences.slice(firstBracket, lastBracket + 1))
+      );
+    }
+    throw new Error('Gemini response did not contain valid JSON');
+  }
 }
 
 function sanitizeMetadata(raw, validCategories) {
@@ -78,30 +129,38 @@ function sanitizeMetadata(raw, validCategories) {
 
   const title = typeof raw.title === 'string' ? raw.title.trim() : '';
   const description = typeof raw.description === 'string' ? raw.description.trim() : '';
-  const leadTime =
+  const rawLeadTime =
     typeof raw.leadTime === 'string' && raw.leadTime.trim()
       ? raw.leadTime.trim()
-      : '3–5 days';
+      : typeof raw.lead_time === 'string' && raw.lead_time.trim()
+        ? raw.lead_time.trim()
+        : '';
+  const leadTime = rawLeadTime || '3–5 days';
 
-  const category = validCategories.includes(raw.category)
-    ? raw.category
-    : validCategories[0];
+  const rawCategory = typeof raw.category === 'string' ? raw.category.trim() : '';
+  const matchedCategory = validCategories.find(
+    (c) => c.toLowerCase() === rawCategory.toLowerCase()
+  );
+  const category = matchedCategory || validCategories[0];
 
   const colors = Array.isArray(raw.colors)
     ? raw.colors
-        .filter(
-          (c) =>
-            c &&
-            typeof c.name === 'string' &&
-            c.name.trim() &&
-            typeof c.hex === 'string' &&
-            /^#[0-9A-Fa-f]{6}$/.test(c.hex.trim())
-        )
-        .map((c) => ({
-          name: c.name.trim(),
-          hex: c.hex.trim().toUpperCase(),
-        }))
+        .map((c) => {
+          if (!c || typeof c.name !== 'string' || typeof c.hex !== 'string') return null;
+          const name = c.name.trim();
+          const rawHex = c.hex.trim().replace(/^#/, '');
+          if (!name || !/^[0-9A-Fa-f]{6}$/.test(rawHex)) return null;
+          return {
+            name,
+            hex: `#${rawHex.toUpperCase()}`,
+          };
+        })
+        .filter(Boolean)
     : [];
+
+  if (!title && !description && colors.length === 0) {
+    return null;
+  }
 
   return {
     title,
@@ -149,6 +208,8 @@ ${paletteReference}
 - If a yarn color is clearly not in the existing palette, create a clean, accurate name and #RRGGBB hex code.
 - Return valid JSON only, with no markdown formatting or extra commentary.`;
 
+  const base64String = webpBuffer.toString('base64');
+
   const response = await fetch(GEMINI_ENDPOINT, {
     method: 'POST',
     headers: {
@@ -158,13 +219,12 @@ ${paletteReference}
     body: JSON.stringify({
       contents: [
         {
-          role: 'user',
           parts: [
             { text: prompt },
             {
-              inlineData: {
-                mimeType: 'image/webp',
-                data: webpBuffer.toString('base64'),
+              inline_data: {
+                mime_type: 'image/webp',
+                data: base64String,
               },
             },
           ],
@@ -179,19 +239,86 @@ ${paletteReference}
 
   if (!response.ok) {
     const errorBody = await response.text().catch(() => '');
-    throw new Error(
-      `Gemini API returned ${response.status}: ${errorBody.slice(0, 300)}`
-    );
+    console.error('Gemini API error response:', response.status, errorBody);
+    let parsedMessage = '';
+    try {
+      const errJson = JSON.parse(errorBody);
+      parsedMessage = errJson?.error?.message || '';
+    } catch {
+      parsedMessage = '';
+    }
+    const shortError = (parsedMessage || errorBody || response.statusText || 'Request failed')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 200);
+    throw new Error(`Gemini API returned ${response.status}: ${shortError}`);
   }
 
   const payload = await response.json();
-  const textPart = payload?.candidates?.[0]?.content?.parts
-    ?.map((p) => p.text)
-    .filter(Boolean)
-    .join('\n');
+  const candidate = payload?.candidates?.[0];
+  const textPart = candidate?.content?.parts
+    ?.filter((p) => !p?.thought && typeof p?.text === 'string')
+    .map((p) => p.text)
+    .join('\n')
+    .trim();
 
-  const parsed = extractJsonObject(textPart);
-  return sanitizeMetadata(parsed, validCategories);
+  if (!textPart) {
+    console.error('Gemini API returned empty content:', JSON.stringify(payload));
+    const reason =
+      payload?.promptFeedback?.blockReason || candidate?.finishReason || 'Empty response';
+    throw new Error(`Gemini returned no text (${reason})`);
+  }
+
+  let parsed;
+  try {
+    parsed = extractJsonObject(textPart);
+  } catch (parseErr) {
+    console.error('Gemini JSON parse error:', parseErr, 'Raw response text:', textPart);
+    throw new Error(`Could not parse Gemini JSON response: ${parseErr.message}`);
+  }
+
+  const metadata = sanitizeMetadata(parsed, validCategories);
+  if (!metadata) {
+    console.error('Gemini returned unexpected metadata shape:', textPart);
+    throw new Error('Gemini returned unexpected metadata format');
+  }
+
+  return metadata;
+}
+
+async function loadExistingImageBuffer({ imageUrl, supabaseUrl, supabaseAdmin }) {
+  let parsedUrl;
+  try {
+    parsedUrl = new URL(String(imageUrl).trim());
+  } catch {
+    throw new Error('Invalid imageUrl');
+  }
+
+  if (parsedUrl.origin !== supabaseUrl) {
+    throw new Error('imageUrl must belong to the configured Supabase storage origin');
+  }
+
+  const publicPrefix = `/storage/v1/object/public/${STORAGE_BUCKET}/`;
+  if (!parsedUrl.pathname.startsWith(publicPrefix)) {
+    throw new Error(`imageUrl must point to the ${STORAGE_BUCKET} bucket`);
+  }
+
+  const storagePath = decodeURIComponent(parsedUrl.pathname.slice(publicPrefix.length));
+  const { data: blob, error } = await supabaseAdmin.storage
+    .from(STORAGE_BUCKET)
+    .download(storagePath);
+
+  if (error || !blob) {
+    throw new Error(`Could not download existing image: ${error?.message || 'Not found'}`);
+  }
+
+  const buffer = Buffer.from(await blob.arrayBuffer());
+  const isWebp =
+    buffer.length >= 12 &&
+    buffer.toString('ascii', 0, 4) === 'RIFF' &&
+    buffer.toString('ascii', 8, 12) === 'WEBP';
+
+  return isWebp ? buffer : sharp(buffer).rotate().webp({ quality: 82 }).toBuffer();
 }
 
 function normalizeSupabaseUrl(rawUrl) {
@@ -249,58 +376,74 @@ export default async function handler(req, res) {
 
   const {
     files,
+    imageUrl = '',
     analyzeWithAI = false,
     existingColors = [],
     categories = DEFAULT_CATEGORIES,
   } = body || {};
 
-  if (!Array.isArray(files) || files.length === 0) {
-    return res.status(400).json({ error: 'Please provide at least one file in "files"' });
+  const hasFiles = Array.isArray(files) && files.length > 0;
+  const hasImageUrl = typeof imageUrl === 'string' && imageUrl.trim().length > 0;
+
+  if (!hasFiles && !hasImageUrl) {
+    return res
+      .status(400)
+      .json({ error: 'Please provide at least one file in "files" or an "imageUrl"' });
   }
 
   try {
     const uploadedUrls = [];
     let firstWebpBuffer = null;
 
-    for (let i = 0; i < files.length; i += 1) {
-      const file = files[i];
-      const inputBuffer = decodeDataUrl(file?.dataUrl);
-      const webpBuffer = await processImageBuffer(inputBuffer);
+    if (hasFiles) {
+      for (let i = 0; i < files.length; i += 1) {
+        const file = files[i];
+        const inputBuffer = decodeDataUrl(file?.dataUrl);
+        const webpBuffer = await processImageBuffer(inputBuffer);
 
-      if (i === 0) {
-        firstWebpBuffer = webpBuffer;
+        if (i === 0) {
+          firstWebpBuffer = webpBuffer;
+        }
+
+        const uniqueId = crypto.randomBytes(4).toString('hex');
+        const safeName = sanitizeBaseName(file?.filename);
+        const storagePath = `${Date.now()}-${i + 1}-${uniqueId}-${safeName}.webp`;
+
+        const { error: uploadError } = await supabaseAdmin.storage
+          .from(STORAGE_BUCKET)
+          .upload(storagePath, webpBuffer, {
+            contentType: 'image/webp',
+            upsert: false,
+            cacheControl: '31536000',
+          });
+
+        if (uploadError) {
+          throw new Error(`Storage upload failed for file ${i + 1}: ${uploadError.message}`);
+        }
+
+        const { data: publicUrlData } = supabaseAdmin.storage
+          .from(STORAGE_BUCKET)
+          .getPublicUrl(storagePath);
+
+        uploadedUrls.push(publicUrlData.publicUrl);
       }
-
-      const uniqueId = crypto.randomBytes(4).toString('hex');
-      const safeName = sanitizeBaseName(file?.filename);
-      const storagePath = `${Date.now()}-${i + 1}-${uniqueId}-${safeName}.webp`;
-
-      const { error: uploadError } = await supabaseAdmin.storage
-        .from(STORAGE_BUCKET)
-        .upload(storagePath, webpBuffer, {
-          contentType: 'image/webp',
-          upsert: false,
-          cacheControl: '31536000',
-        });
-
-      if (uploadError) {
-        throw new Error(`Storage upload failed for file ${i + 1}: ${uploadError.message}`);
-      }
-
-      const { data: publicUrlData } = supabaseAdmin.storage
-        .from(STORAGE_BUCKET)
-        .getPublicUrl(storagePath);
-
-      uploadedUrls.push(publicUrlData.publicUrl);
+    } else if (hasImageUrl) {
+      firstWebpBuffer = await loadExistingImageBuffer({
+        imageUrl: imageUrl.trim(),
+        supabaseUrl,
+        supabaseAdmin,
+      });
+      uploadedUrls.push(imageUrl.trim());
     }
 
     let metadata = null;
-    let aiWarning = null;
+    let aiError = null;
 
     if (analyzeWithAI && firstWebpBuffer) {
-      const geminiApiKey = process.env.GEMINI_API_KEY;
+      const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
       if (!geminiApiKey) {
-        aiWarning = 'GEMINI_API_KEY is not configured on the server.';
+        aiError = 'GEMINI_API_KEY is not configured on the server';
+        console.error('Gemini auto-fill error:', aiError);
       } else {
         try {
           metadata = await analyzeFirstImageWithGemini({
@@ -309,9 +452,12 @@ export default async function handler(req, res) {
             existingColors,
             apiKey: geminiApiKey,
           });
-        } catch (aiError) {
-          console.error('Gemini auto-fill error:', aiError);
-          aiWarning = aiError.message || 'AI analysis failed';
+        } catch (err) {
+          console.error('Gemini auto-fill error:', err);
+          aiError = (err?.message || 'AI analysis failed')
+            .replace(/\s+/g, ' ')
+            .trim()
+            .slice(0, 220);
         }
       }
     }
@@ -319,7 +465,7 @@ export default async function handler(req, res) {
     return res.status(200).json({
       images: uploadedUrls,
       metadata,
-      ...(aiWarning ? { aiWarning } : {}),
+      ...(aiError ? { aiError } : {}),
     });
   } catch (err) {
     console.error('process-photo error:', err);

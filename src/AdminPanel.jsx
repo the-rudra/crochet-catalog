@@ -133,6 +133,60 @@ async function compressImageToDataUrl(file) {
   }
 }
 
+function applyAiMetadataToForm(prev, aiMetadata, validCategories) {
+  if (!aiMetadata || typeof aiMetadata !== 'object') return prev;
+
+  const next = { ...prev };
+  if (typeof aiMetadata.title === 'string' && aiMetadata.title.trim()) {
+    next.title = aiMetadata.title.trim();
+  }
+  if (typeof aiMetadata.category === 'string' && aiMetadata.category.trim()) {
+    const rawCat = aiMetadata.category.trim().toLowerCase();
+    const matchedCategory = validCategories.find(
+      (cat) => cat.trim().toLowerCase() === rawCat
+    );
+    if (matchedCategory) {
+      next.category = matchedCategory;
+    }
+  }
+  if (typeof aiMetadata.description === 'string' && aiMetadata.description.trim()) {
+    next.description = aiMetadata.description.trim();
+  }
+  const rawLeadTime =
+    typeof aiMetadata.leadTime === 'string' && aiMetadata.leadTime.trim()
+      ? aiMetadata.leadTime.trim()
+      : typeof aiMetadata.lead_time === 'string' && aiMetadata.lead_time.trim()
+        ? aiMetadata.lead_time.trim()
+        : '';
+  if (rawLeadTime) {
+    next.lead_time = rawLeadTime;
+  }
+  if (Array.isArray(aiMetadata.colors)) {
+    const validColors = aiMetadata.colors
+      .filter(
+        (c) =>
+          c &&
+          typeof c.name === 'string' &&
+          c.name.trim() &&
+          typeof c.hex === 'string' &&
+          c.hex.trim()
+      )
+      .map((c) => {
+        const rawHex = c.hex.trim().replace(/^#/, '');
+        return {
+          name: c.name.trim(),
+          hex: `#${rawHex.toUpperCase()}`,
+        };
+      })
+      .filter((c) => /^#[0-9A-F]{6}$/.test(c.hex));
+    if (validColors.length > 0) {
+      next.colors = validColors;
+    }
+  }
+
+  return next;
+}
+
 function emptyFormState() {
   return {
     id: '',
@@ -199,8 +253,10 @@ export default function AdminPanel() {
 
   // Upload & AI state
   const [uploading, setUploading] = useState(false);
+  const [analyzingAI, setAnalyzingAI] = useState(false);
   const [uploadMessage, setUploadMessage] = useState('');
   const [aiNotice, setAiNotice] = useState('');
+  const [aiErrorBanner, setAiErrorBanner] = useState('');
   const primaryFileInputRef = useRef(null);
   const addMoreFileInputRef = useRef(null);
 
@@ -442,6 +498,7 @@ export default function AdminPanel() {
     });
     setFormError('');
     setAiNotice('');
+    setAiErrorBanner('');
     setColorDropdownOpen(false);
     setNewColorName('');
     setView('editor');
@@ -468,6 +525,7 @@ export default function AdminPanel() {
     });
     setFormError('');
     setAiNotice('');
+    setAiErrorBanner('');
     setColorDropdownOpen(false);
     setNewColorName('');
     setView('editor');
@@ -479,6 +537,7 @@ export default function AdminPanel() {
     setEditingItemId(null);
     setFormError('');
     setAiNotice('');
+    setAiErrorBanner('');
     setColorDropdownOpen(false);
   };
 
@@ -533,11 +592,19 @@ export default function AdminPanel() {
     );
     if (selectedFiles.length === 0) return;
 
+    const isDetailsEmpty = !form.title.trim() && !form.description.trim();
+    const shouldAnalyzeWithAI = Boolean(analyzeWithAI || !editingItemId || isDetailsEmpty);
+    const runAiOnFirstBatch =
+      Boolean(analyzeWithAI) ||
+      isDetailsEmpty ||
+      (!editingItemId && form.images.length === 0);
+
     setFormError('');
     setAiNotice('');
+    setAiErrorBanner('');
     setUploading(true);
     setUploadMessage(
-      analyzeWithAI
+      runAiOnFirstBatch
         ? 'Enhancing photos & writing item details...'
         : selectedFiles.length > 1
           ? `Enhancing ${selectedFiles.length} photos...`
@@ -553,7 +620,7 @@ export default function AdminPanel() {
 
       const allUploadedUrls = [];
       let aiMetadata = null;
-      let aiWarning = null;
+      let aiError = null;
 
       // Batch uploads so multi-photo selections always stay comfortably under Vercel's 4.5MB limit
       for (let offset = 0; offset < selectedFiles.length; offset += MAX_FILES_PER_BATCH) {
@@ -568,7 +635,7 @@ export default function AdminPanel() {
           });
         }
 
-        const shouldAnalyzeChunk = analyzeWithAI && offset === 0;
+        const shouldAnalyzeChunk = shouldAnalyzeWithAI && runAiOnFirstBatch && offset === 0;
         const response = await fetch('/api/process-photo', {
           method: 'POST',
           headers: {
@@ -593,34 +660,30 @@ export default function AdminPanel() {
         }
         if (shouldAnalyzeChunk) {
           aiMetadata = payload.metadata || null;
-          aiWarning = payload.aiWarning || null;
+          aiError = payload.aiError || payload.aiWarning || null;
         }
       }
 
       setForm((prev) => {
-        const next = {
+        const withImages = {
           ...prev,
           images: [...prev.images, ...allUploadedUrls],
         };
-
-        if (analyzeWithAI && aiMetadata) {
-          if (aiMetadata.title) next.title = aiMetadata.title;
-          if (aiMetadata.category && activeCategoryNames.includes(aiMetadata.category)) {
-            next.category = aiMetadata.category;
-          }
-          if (aiMetadata.description) next.description = aiMetadata.description;
-          if (aiMetadata.leadTime) next.lead_time = aiMetadata.leadTime;
-          if (Array.isArray(aiMetadata.colors) && aiMetadata.colors.length > 0) {
-            next.colors = aiMetadata.colors;
-          }
+        if (runAiOnFirstBatch && aiMetadata) {
+          return applyAiMetadataToForm(withImages, aiMetadata, activeCategoryNames);
         }
-        return next;
+        return withImages;
       });
 
-      if (analyzeWithAI && aiMetadata) {
+      if (runAiOnFirstBatch && aiMetadata) {
         setAiNotice('Details auto-filled from your photo! Feel free to tweak anything before saving.');
-      } else if (analyzeWithAI && aiWarning) {
-        setAiNotice(`Photos uploaded! Auto-fill couldn't finish (${aiWarning}) — please fill in the details below.`);
+      } else if (runAiOnFirstBatch && aiError) {
+        setAiErrorBanner(aiError);
+        showToast(aiError, 'error');
+      } else if (runAiOnFirstBatch) {
+        const fallbackMsg = 'AI did not return item details. Please try the Auto-Fill button or fill them in manually.';
+        setAiErrorBanner(fallbackMsg);
+        showToast(fallbackMsg, 'error');
       } else {
         showToast(
           allUploadedUrls.length > 1
@@ -635,6 +698,63 @@ export default function AdminPanel() {
       setUploadMessage('');
       if (primaryFileInputRef.current) primaryFileInputRef.current.value = '';
       if (addMoreFileInputRef.current) addMoreFileInputRef.current.value = '';
+    }
+  };
+
+  const handleManualAiAutofill = async () => {
+    const coverImageUrl = form.images[0];
+    if (!coverImageUrl || !supabase || uploading || analyzingAI) return;
+
+    setFormError('');
+    setAiNotice('');
+    setAiErrorBanner('');
+    setAnalyzingAI(true);
+
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
+      if (!accessToken) {
+        throw new Error('Your session expired. Please sign in again.');
+      }
+
+      const response = await fetch('/api/process-photo', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+          imageUrl: coverImageUrl,
+          analyzeWithAI: true,
+          existingColors: availableYarnColors,
+          categories: activeCategoryNames,
+        }),
+      });
+
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(payload.error || `AI auto-fill failed (${response.status})`);
+      }
+
+      const aiMetadata = payload.metadata || null;
+      const aiError = payload.aiError || payload.aiWarning || null;
+
+      if (aiMetadata) {
+        setForm((prev) => applyAiMetadataToForm(prev, aiMetadata, activeCategoryNames));
+        setAiNotice('Details auto-filled from your cover photo! Feel free to tweak anything before saving.');
+        showToast('Details auto-filled with AI!');
+      } else {
+        const message =
+          aiError || 'AI did not return item details. Please try again or fill them in manually.';
+        setAiErrorBanner(message);
+        showToast(message, 'error');
+      }
+    } catch (err) {
+      const message = err.message || 'Could not auto-fill details with AI.';
+      setAiErrorBanner(message);
+      showToast(message, 'error');
+    } finally {
+      setAnalyzingAI(false);
     }
   };
 
@@ -1759,7 +1879,8 @@ export default function AdminPanel() {
                 className="hidden"
                 onChange={(e) =>
                   handlePhotoUpload(e.target.files, {
-                    analyzeWithAI: !editingItemId && form.images.length === 0,
+                    analyzeWithAI:
+                      !editingItemId || (!form.title.trim() && !form.description.trim()),
                   })
                 }
               />
@@ -1770,7 +1891,9 @@ export default function AdminPanel() {
                 multiple
                 className="hidden"
                 onChange={(e) =>
-                  handlePhotoUpload(e.target.files, { analyzeWithAI: false })
+                  handlePhotoUpload(e.target.files, {
+                    analyzeWithAI: !form.title.trim() && !form.description.trim(),
+                  })
                 }
               />
 
@@ -1901,30 +2024,70 @@ export default function AdminPanel() {
                     })}
                   </div>
 
-                  {/* Add More Photos Button */}
-                  <button
-                    type="button"
-                    disabled={uploading}
-                    onClick={() => addMoreFileInputRef.current?.click()}
-                    className="w-full py-3 px-4 rounded-2xl border-2 border-dashed text-sm font-bold inline-flex items-center justify-center gap-2 touch-manipulation disabled:opacity-65"
-                    style={{
-                      borderColor: PALETTE.border,
-                      backgroundColor: PALETTE.bgMain,
-                      color: PALETTE.berryRose,
-                    }}
-                  >
-                    {uploading ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        {uploadMessage || 'Adding photos...'}
-                      </>
-                    ) : (
-                      <>
-                        <Plus className="w-4 h-4" />
-                        Add More Photos
-                      </>
-                    )}
-                  </button>
+                  {/* Action Buttons: Add More Photos & Manual AI Auto-Fill */}
+                  <div className="flex flex-col sm:flex-row gap-2.5">
+                    <button
+                      type="button"
+                      disabled={uploading || analyzingAI}
+                      onClick={() => addMoreFileInputRef.current?.click()}
+                      className="flex-1 py-3 px-4 rounded-2xl border-2 border-dashed text-sm font-bold inline-flex items-center justify-center gap-2 touch-manipulation disabled:opacity-65"
+                      style={{
+                        borderColor: PALETTE.border,
+                        backgroundColor: PALETTE.bgMain,
+                        color: PALETTE.berryRose,
+                      }}
+                    >
+                      {uploading ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          {uploadMessage || 'Adding photos...'}
+                        </>
+                      ) : (
+                        <>
+                          <Plus className="w-4 h-4" />
+                          Add More Photos
+                        </>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={uploading || analyzingAI}
+                      onClick={handleManualAiAutofill}
+                      className="sm:w-auto py-3 px-4 rounded-2xl text-sm font-bold inline-flex items-center justify-center gap-2 touch-manipulation transition-transform active:scale-[0.98] disabled:opacity-65"
+                      style={{
+                        backgroundColor: PALETTE.lavender,
+                        color: PALETTE.berryRose,
+                        border: `1.5px solid ${PALETTE.border}`,
+                      }}
+                    >
+                      {analyzingAI ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          Analyzing photo...
+                        </>
+                      ) : (
+                        <span>✨ Auto-Fill Details with AI</span>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {aiErrorBanner && (
+                <div
+                  role="alert"
+                  className="px-4 py-3 rounded-2xl text-xs sm:text-sm font-semibold flex items-start gap-2"
+                  style={{
+                    backgroundColor: '#FFF4E5',
+                    color: '#8A4B08',
+                    border: '1.5px solid #F6D09B',
+                  }}
+                >
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" style={{ color: '#C26A0B' }} />
+                  <span className="break-words">
+                    AI auto-fill failed: {aiErrorBanner}
+                  </span>
                 </div>
               )}
 
@@ -2337,7 +2500,7 @@ export default function AdminPanel() {
             {/* Save & Publish Button */}
             <button
               type="submit"
-              disabled={saving || uploading}
+              disabled={saving || uploading || analyzingAI}
               className="w-full py-4 px-6 rounded-full text-base sm:text-lg font-bold text-white shadow-lg inline-flex items-center justify-center gap-2 transition-transform active:scale-[0.985] disabled:opacity-65 touch-manipulation"
               style={{ backgroundColor: PALETTE.berryRose }}
             >
