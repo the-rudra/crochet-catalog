@@ -16,7 +16,7 @@ When the user says **"process raw-photos and publish"**, follow this exact workf
    - `id`: `'<slug>'`
    - `title`: clean, cute product title
    - `category`: one of the values from `CATEGORIES` in `src/App.jsx` (excluding `'All'`)
-   - `image`: `'/images/<slug>.webp'`
+   - `image`: `'/images/<slug>.webp'` (or for items with multiple photos, use `images: ['/images/<slug>-1.webp', '/images/<slug>-2.webp']` instead of `image`)
    - `description`: warm 2-sentence description
    - `colors`: accurate array of `{ name, hex }` objects matching the yarn colors seen in the photo
    - `customizable`: `true`

@@ -17,9 +17,13 @@ import {
   Palette,
   Scissors,
   Send,
+  ChevronLeft,
   ChevronRight,
+  Images,
   ArrowUp,
+  Lock,
 } from 'lucide-react';
+import { supabase, isSupabaseConfigured } from './lib/supabase';
 
 // Inline Instagram SVG icon (compatible with all lucide-react versions)
 const Instagram = ({ className = 'w-4 h-4', ...props }) => (
@@ -44,7 +48,7 @@ const Instagram = ({ className = 'w-4 h-4', ...props }) => (
 //    Update these values with your mom's brand name and contact info before
 //    deploying to Vercel or Netlify.
 // ============================================================================
-const SHOP_CONFIG = {
+export const SHOP_CONFIG = {
   brandName: "Little Yarn Tales",
   tagline: 'Handmade with love, stitched to order',
   // Replace with your mom's WhatsApp number (country code + number, no + or spaces)
@@ -55,7 +59,7 @@ const SHOP_CONFIG = {
 // ============================================================================
 // 2. PASTEL BOUTIQUE DESIGN TOKENS (Locked Theme)
 // ============================================================================
-const PALETTE = {
+export const PALETTE = {
   bgMain: '#FFF5F7',        // Blush Cream
   bgSurface: '#FAF0EB',     // Soft Warm Linen
   bgCard: '#FFFFFF',
@@ -71,7 +75,7 @@ const PALETTE = {
   bodyFont: "'Nunito', system-ui, sans-serif",
 };
 
-const CATEGORIES = [
+export const CATEGORIES = [
   'All',
   'Bags & Pouches',
   'Gifts & Plushies',
@@ -84,7 +88,50 @@ const CATEGORIES = [
 //    To add a new item:
 //    1. Drop the edited .webp/.jpg image into /public/images/
 //    2. Paste a new object into this array.
+//       Use `image: '/images/...'` for a single photo, or
+//       `images: ['/images/angle1.webp', '/images/angle2.webp']` for multiple.
 // ============================================================================
+function getItemImages(item) {
+  if (Array.isArray(item?.images) && item.images.length > 0) {
+    return item.images;
+  }
+  return item?.image ? [item.image] : [];
+}
+
+function formatPrice(price) {
+  if (price === null || price === undefined || price === '') return null;
+  const num = Number(price);
+  if (!Number.isFinite(num) || num <= 0) return null;
+  return `₹${num.toLocaleString('en-IN')}`;
+}
+
+function normalizeCatalogItem(row) {
+  return {
+    ...row,
+    images: getItemImages(row),
+    leadTime: row.leadTime ?? row.lead_time ?? '3–5 days',
+    colors: Array.isArray(row.colors) ? row.colors : [],
+    price: row.price ?? null,
+    customizable: row.customizable ?? true,
+    featured: row.featured ?? false,
+  };
+}
+
+const CAROUSEL_SLIDE_VARIANTS = {
+  enter: (direction) => ({
+    x: direction >= 0 ? '100%' : '-100%',
+    opacity: 0.4,
+  }),
+  center: {
+    x: 0,
+    opacity: 1,
+  },
+  exit: (direction) => ({
+    x: direction >= 0 ? '-100%' : '100%',
+    opacity: 0.4,
+  }),
+};
+
 const CATALOG_ITEMS = [
   {
     id: 'earphone-holder-bag-buddy',
@@ -106,7 +153,10 @@ const CATALOG_ITEMS = [
     id: 'cute-sun-keychain',
     title: 'Cute Sun Keychain',
     category: 'Gifts & Plushies',
-    image: '/images/cute-sun-keychain.webp',
+    images: [
+      '/images/cute-sun-keychain.webp',
+      '/images/cute-sun-keychain-2.webp',
+    ],
     description:
       'A cheerful little pocket-sized sun with scalloped tangerine rays and a hand-stitched smile. Lightweight and sturdy on a silver keyring—perfect for brightening up keys, totes, or backpacks.',
     colors: [
@@ -649,10 +699,12 @@ function CrochetFallbackArt({ id }) {
 // ============================================================================
 // 5. ITEM IMAGE WITH GRACEFUL FALLBACK COMPONENT
 // ============================================================================
-function CatalogImage({ item, className = '', uncropped = false }) {
-  const [imgFailed, setImgFailed] = useState(false);
+function CatalogImage({ item, src, alt, className = '', uncropped = false, draggable }) {
+  const resolvedSrc = src ?? getItemImages(item)[0];
+  const [failedSrc, setFailedSrc] = useState(null);
+  const imgFailed = failedSrc === resolvedSrc;
 
-  if (imgFailed || !item.image) {
+  if (imgFailed || !resolvedSrc) {
     return (
       <div className={`${uncropped ? 'w-full aspect-[4/5]' : 'w-full h-full'} ${className}`}>
         <CrochetFallbackArt id={item.id} />
@@ -662,10 +714,11 @@ function CatalogImage({ item, className = '', uncropped = false }) {
 
   return (
     <img
-      src={item.image}
-      alt={item.title}
+      src={resolvedSrc}
+      alt={alt ?? item.title}
       loading="lazy"
-      onError={() => setImgFailed(true)}
+      draggable={draggable}
+      onError={() => setFailedSrc(resolvedSrc)}
       className={uncropped ? `w-full h-auto block ${className}` : `w-full h-full object-cover ${className}`}
     />
   );
@@ -1116,12 +1169,37 @@ function FavoriteHeartButton({ isFav, onToggle }) {
 // ============================================================================
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);
+  const [catalogItems, setCatalogItems] = useState(CATALOG_ITEMS);
+  const [categories, setCategories] = useState(CATEGORIES);
   const [activeCategory, setActiveCategory] = useState('All');
   const [favorites, setFavorites] = useState({});
   const [selectedItem, setSelectedItem] = useState(null);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [slideDirection, setSlideDirection] = useState(0);
   const [selectedColor, setSelectedColor] = useState('');
   const [customColorNote, setCustomColorNote] = useState('');
   const [copied, setCopied] = useState(false);
+
+  const selectedImages = selectedItem ? getItemImages(selectedItem) : [];
+  const hasMultipleImages = selectedImages.length > 1;
+
+  const goToNextImage = () => {
+    if (selectedImages.length <= 1) return;
+    setSlideDirection(1);
+    setActiveImageIndex((prev) => (prev + 1) % selectedImages.length);
+  };
+
+  const goToPrevImage = () => {
+    if (selectedImages.length <= 1) return;
+    setSlideDirection(-1);
+    setActiveImageIndex((prev) => (prev - 1 + selectedImages.length) % selectedImages.length);
+  };
+
+  const goToImage = (idx) => {
+    if (idx === activeImageIndex || idx < 0 || idx >= selectedImages.length) return;
+    setSlideDirection(idx > activeImageIndex ? 1 : -1);
+    setActiveImageIndex(idx);
+  };
 
   const { scrollYProgress } = useScroll();
   const scaleX = useSpring(scrollYProgress, {
@@ -1159,14 +1237,37 @@ export default function App() {
     iconLink.href = faviconUrl;
   }, []);
 
-  // Close modal on Escape key
+  const closeModal = () => {
+    setSelectedItem(null);
+    setActiveImageIndex(0);
+    setSlideDirection(0);
+  };
+
+  // Close modal on Escape key and navigate carousel with Left/Right arrow keys
   useEffect(() => {
+    if (!selectedItem) return;
+    const itemImages = getItemImages(selectedItem);
     const onKeyDown = (e) => {
-      if (e.key === 'Escape') setSelectedItem(null);
+      if (e.key === 'Escape') {
+        setSelectedItem(null);
+        setActiveImageIndex(0);
+        setSlideDirection(0);
+        return;
+      }
+      if (itemImages.length <= 1) return;
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.key === 'ArrowRight') {
+        setSlideDirection(1);
+        setActiveImageIndex((prev) => (prev + 1) % itemImages.length);
+      } else if (e.key === 'ArrowLeft') {
+        setSlideDirection(-1);
+        setActiveImageIndex((prev) => (prev - 1 + itemImages.length) % itemImages.length);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [selectedItem]);
 
   // Dismiss initial splash preloader after ~1.3s
   useEffect(() => {
@@ -1184,9 +1285,55 @@ export default function App() {
     };
   }, [selectedItem, showSplash]);
 
-  const favoriteItems = CATALOG_ITEMS.filter((item) => favorites[item.id]);
+  // Fetch visible catalog items & categories from Supabase (keeps local constants as fallback)
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+    let cancelled = false;
 
-  const filteredItems = CATALOG_ITEMS.filter((item) => {
+    async function loadCatalog() {
+      try {
+        const [{ data: itemData, error: itemError }, { data: catData, error: catError }] =
+          await Promise.all([
+            supabase
+              .from('catalog_items')
+              .select('*')
+              .eq('is_visible', true)
+              .order('sort_order', { ascending: true })
+              .order('created_at', { ascending: false }),
+            supabase
+              .from('categories')
+              .select('name')
+              .eq('is_visible', true)
+              .order('sort_order', { ascending: true })
+              .order('created_at', { ascending: true }),
+          ]);
+
+        if (cancelled) return;
+        if (itemError) {
+          console.warn('Could not load catalog from Supabase, using fallback:', itemError.message);
+        } else if (Array.isArray(itemData) && itemData.length > 0) {
+          setCatalogItems(itemData.map(normalizeCatalogItem));
+        }
+
+        if (!catError && Array.isArray(catData) && catData.length > 0) {
+          setCategories(['All', ...catData.map((c) => c.name).filter(Boolean)]);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          console.warn('Supabase fetch failed, using fallback catalog:', err.message);
+        }
+      }
+    }
+
+    loadCatalog();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const favoriteItems = catalogItems.filter((item) => favorites[item.id]);
+
+  const filteredItems = catalogItems.filter((item) => {
     if (activeCategory !== 'All' && item.category !== activeCategory) return false;
     return true;
   });
@@ -1197,6 +1344,8 @@ export default function App() {
 
   const openModal = (item) => {
     setSelectedItem(item);
+    setActiveImageIndex(0);
+    setSlideDirection(0);
     setSelectedColor(item.colors?.[0]?.name || 'Cream');
     setCustomColorNote('');
     setCopied(false);
@@ -1413,7 +1562,7 @@ export default function App() {
       <main className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
         {/* Category Filter Tabs with Sliding layoutId Pill */}
         <div className="flex items-center justify-start sm:justify-center gap-1.5 overflow-x-auto pb-3 mb-7 no-scrollbar">
-          {CATEGORIES.map((cat) => {
+          {categories.map((cat) => {
             const isActive = activeCategory === cat;
             return (
               <motion.button
@@ -1445,6 +1594,7 @@ export default function App() {
           <AnimatePresence mode="popLayout">
             {filteredItems.map((item, idx) => {
               const isFav = !!favorites[item.id];
+              const itemImages = getItemImages(item);
               return (
                 <motion.article
                   key={item.id}
@@ -1497,17 +1647,42 @@ export default function App() {
                         onToggle={() => toggleFavorite(item.id)}
                       />
                     </div>
+
+                    {/* Subtle Multi-Photo Indicator (bottom-right, only when > 1 photo) */}
+                    {itemImages.length > 1 && (
+                      <span
+                        className="absolute bottom-3 right-3 z-10 px-2.5 py-1 rounded-full text-[11px] font-bold shadow-sm backdrop-blur-md inline-flex items-center gap-1"
+                        style={{
+                          backgroundColor: 'rgba(255, 255, 255, 0.88)',
+                          color: PALETTE.textPrimary,
+                        }}
+                        aria-label={`${itemImages.length} photos`}
+                      >
+                        <Images className="w-3 h-3" style={{ color: PALETTE.berryRose }} />
+                        {`1/${itemImages.length}`}
+                      </span>
+                    )}
                   </div>
 
                   {/* Card Details */}
                   <div className="p-4 flex-1 flex flex-col justify-between">
                     <div>
-                      <span
-                        className="text-[11px] font-bold uppercase tracking-wider"
-                        style={{ color: PALETTE.roseClay }}
-                      >
-                        {item.category}
-                      </span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className="text-[11px] font-bold uppercase tracking-wider truncate"
+                          style={{ color: PALETTE.roseClay }}
+                        >
+                          {item.category}
+                        </span>
+                        {formatPrice(item.price) && (
+                          <span
+                            className="shrink-0 text-sm font-bold"
+                            style={{ fontFamily: PALETTE.headingFont, color: PALETTE.berryRose }}
+                          >
+                            {formatPrice(item.price)}
+                          </span>
+                        )}
+                      </div>
                       <h3
                         className="mt-0.5 text-lg font-bold leading-snug"
                         style={{ fontFamily: PALETTE.headingFont, color: PALETTE.textPrimary }}
@@ -1688,9 +1863,18 @@ export default function App() {
             </motion.a>
           </div>
 
-          <p className="mt-7 text-xs" style={{ color: PALETTE.textMuted }}>
-            © {new Date().getFullYear()} {SHOP_CONFIG.brandName} • Stitched by Hand with Love
-          </p>
+          <div className="mt-7 flex items-center justify-center gap-2 text-xs" style={{ color: PALETTE.textMuted }}>
+            <span>© {new Date().getFullYear()} {SHOP_CONFIG.brandName} • Stitched by Hand with Love</span>
+            <a
+              href="/admin"
+              aria-label="Shop admin"
+              title="Shop Admin"
+              className="inline-flex items-center justify-center p-1 rounded-full opacity-30 hover:opacity-80 transition-opacity"
+              style={{ color: PALETTE.textMuted }}
+            >
+              <Lock className="w-3 h-3" />
+            </a>
+          </div>
         </div>
       </footer>
 
@@ -1703,7 +1887,7 @@ export default function App() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={() => setSelectedItem(null)}
+            onClick={closeModal}
             className="fixed inset-0 z-50 bg-[#3A2B28]/45 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
             role="dialog"
             aria-modal="true"
@@ -1725,7 +1909,7 @@ export default function App() {
                 type="button"
                 whileHover={{ rotate: 90 }}
                 whileTap={{ scale: 0.88 }}
-                onClick={() => setSelectedItem(null)}
+                onClick={closeModal}
                 aria-label="Close modal"
                 className="absolute top-3 right-3 sm:top-4 sm:right-4 z-20 w-9 h-9 rounded-full flex items-center justify-center shadow-md"
                 style={{ backgroundColor: 'rgba(255,255,255,0.94)', color: PALETTE.textPrimary }}
@@ -1735,25 +1919,125 @@ export default function App() {
 
               <div className="boutique-scroll overflow-y-auto overscroll-contain flex-1 min-h-0">
                 <div className="grid grid-cols-1 md:grid-cols-12">
-                  {/* Left: Full Uncropped Product Artwork */}
+                  {/* Left: Full Uncropped Product Artwork / Multi-Image Carousel */}
                   <div
-                    className="md:col-span-5 w-full relative shrink-0 md:flex md:items-center md:justify-center"
+                    className="md:col-span-5 w-full relative shrink-0 md:flex md:items-center md:justify-center overflow-hidden"
                     style={{ backgroundColor: PALETTE.bgSurface }}
                   >
-                    <CatalogImage
-                      item={selectedItem}
-                      uncropped={true}
-                      className="md:max-h-[75dvh] md:object-contain"
-                    />
+                    {hasMultipleImages ? (
+                      <div className="relative w-full aspect-[4/5] md:max-h-[75dvh] overflow-hidden select-none">
+                        <AnimatePresence initial={false} custom={slideDirection}>
+                          <motion.div
+                            key={`${selectedItem.id}-${activeImageIndex}`}
+                            custom={slideDirection}
+                            variants={CAROUSEL_SLIDE_VARIANTS}
+                            initial="enter"
+                            animate="center"
+                            exit="exit"
+                            transition={{
+                              x: { type: 'spring', stiffness: 320, damping: 32 },
+                              opacity: { duration: 0.2 },
+                            }}
+                            drag="x"
+                            dragConstraints={{ left: 0, right: 0 }}
+                            dragElastic={0.22}
+                            onDragEnd={(_, info) => {
+                              if (info.offset.x < -50 || info.velocity.x < -500) {
+                                goToNextImage();
+                              } else if (info.offset.x > 50 || info.velocity.x > 500) {
+                                goToPrevImage();
+                              }
+                            }}
+                            style={{ touchAction: 'pan-y' }}
+                            className="absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing flex items-center justify-center"
+                          >
+                            <CatalogImage
+                              item={selectedItem}
+                              src={selectedImages[activeImageIndex]}
+                              alt={`${selectedItem.title} — photo ${activeImageIndex + 1} of ${selectedImages.length}`}
+                              draggable={false}
+                              className="pointer-events-none select-none md:object-contain"
+                            />
+                          </motion.div>
+                        </AnimatePresence>
+
+                        {/* Previous / Next Carousel Buttons */}
+                        <button
+                          type="button"
+                          onPointerDown={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            goToPrevImage();
+                          }}
+                          aria-label="Previous photo"
+                          className="absolute left-2.5 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white/85 backdrop-blur-md shadow-sm flex items-center justify-center touch-manipulation transition-transform active:scale-90"
+                          style={{ color: PALETTE.textPrimary }}
+                        >
+                          <ChevronLeft className="w-5 h-5" />
+                        </button>
+
+                        <button
+                          type="button"
+                          onPointerDown={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            goToNextImage();
+                          }}
+                          aria-label="Next photo"
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 z-10 w-9 h-9 rounded-full bg-white/85 backdrop-blur-md shadow-sm flex items-center justify-center touch-manipulation transition-transform active:scale-90"
+                          style={{ color: PALETTE.textPrimary }}
+                        >
+                          <ChevronRight className="w-5 h-5" />
+                        </button>
+
+                        {/* Pagination Dots */}
+                        <div
+                          className="absolute bottom-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-black/15 backdrop-blur-sm"
+                          onPointerDown={(e) => e.stopPropagation()}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {selectedImages.map((_, idx) => {
+                            const isActive = idx === activeImageIndex;
+                            return (
+                              <button
+                                key={idx}
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  goToImage(idx);
+                                }}
+                                aria-label={`View photo ${idx + 1} of ${selectedImages.length}`}
+                                aria-current={isActive ? 'true' : undefined}
+                                className="h-2 rounded-full transition-all duration-200 touch-manipulation"
+                                style={{
+                                  width: isActive ? 20 : 8,
+                                  backgroundColor: isActive
+                                    ? PALETTE.berryRose
+                                    : 'rgba(255,255,255,0.75)',
+                                }}
+                              />
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ) : (
+                      <CatalogImage
+                        item={selectedItem}
+                        src={selectedImages[0]}
+                        uncropped={true}
+                        className="md:max-h-[75dvh] md:object-contain"
+                      />
+                    )}
+
                     <span
-                      className="absolute bottom-3 left-3 px-3 py-1 rounded-full text-[11px] font-bold shadow-sm backdrop-blur-md inline-flex items-center gap-1"
+                      className="absolute top-3 left-3 z-10 max-w-[calc(100%-4.5rem)] px-3 py-1 rounded-full text-[11px] font-bold shadow-sm backdrop-blur-md inline-flex items-center gap-1"
                       style={{
                         backgroundColor: 'rgba(255,255,255,0.9)',
                         color: PALETTE.berryRose,
                       }}
                     >
-                      <Clock className="w-3 h-3" />
-                      Made to order in {selectedItem.leadTime}
+                      <Clock className="w-3 h-3 shrink-0" />
+                      <span className="truncate">Made to order in {selectedItem.leadTime}</span>
                     </span>
                   </div>
 
@@ -1766,12 +2050,22 @@ export default function App() {
                       >
                         {selectedItem.category}
                       </span>
-                      <h3
-                        className="mt-1 text-xl sm:text-2xl md:text-3xl font-bold leading-tight"
-                        style={{ fontFamily: PALETTE.headingFont, color: PALETTE.textPrimary }}
-                      >
-                        {selectedItem.title}
-                      </h3>
+                      <div className="mt-1 flex items-baseline justify-between gap-3">
+                        <h3
+                          className="text-xl sm:text-2xl md:text-3xl font-bold leading-tight"
+                          style={{ fontFamily: PALETTE.headingFont, color: PALETTE.textPrimary }}
+                        >
+                          {selectedItem.title}
+                        </h3>
+                        {formatPrice(selectedItem.price) && (
+                          <span
+                            className="shrink-0 text-xl sm:text-2xl font-bold"
+                            style={{ fontFamily: PALETTE.headingFont, color: PALETTE.berryRose }}
+                          >
+                            {formatPrice(selectedItem.price)}
+                          </span>
+                        )}
+                      </div>
                       <p className="mt-1.5 sm:mt-2 text-xs sm:text-sm leading-relaxed" style={{ color: PALETTE.textMuted }}>
                         {selectedItem.description}
                       </p>

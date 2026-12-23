@@ -27,3 +27,5 @@ dist-ssr
 raw-photos/
 
 notes.txt
+
+.env.local
