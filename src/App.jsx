@@ -24,6 +24,8 @@ import {
   Lock,
   Phone,
   Loader2,
+  LayoutGrid,
+  Square,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 
@@ -1173,6 +1175,7 @@ export default function App() {
   const [catalogItems, setCatalogItems] = useState(CATALOG_ITEMS);
   const [categories, setCategories] = useState(CATEGORIES);
   const [activeCategory, setActiveCategory] = useState('Featured');
+  const [mobileGridCols, setMobileGridCols] = useState(1);
   const [favorites, setFavorites] = useState({});
   const [selectedItem, setSelectedItem] = useState(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
@@ -1413,7 +1416,7 @@ export default function App() {
           scaleX,
           background: `linear-gradient(90deg, ${PALETTE.berryRose}, ${PALETTE.roseClay}, ${PALETTE.lavenderDeep})`,
         }}
-        className="fixed top-0 left-0 right-0 h-1.5 origin-left z-50"
+        className="hidden sm:block fixed top-0 left-0 right-0 h-1.5 origin-left z-50"
       />
 
       {/* ====================================================================
@@ -1564,7 +1567,7 @@ export default function App() {
           ==================================================================== */}
       <main className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
         {/* Category Filter Tabs with Sliding layoutId Pill */}
-        <div className="flex items-center justify-start sm:justify-center gap-1.5 overflow-x-auto pb-3 mb-7 no-scrollbar">
+        <div className="flex items-center justify-start sm:justify-center gap-1.5 overflow-x-auto pb-3 mb-3 sm:mb-7 no-scrollbar">
           {categories.map((cat) => {
             const isActive = activeCategory === cat;
             return (
@@ -1592,12 +1595,57 @@ export default function App() {
           })}
         </div>
 
+        {/* Mobile Grid Size Toggle (1x1 vs 2x2) */}
+        <div className="flex sm:hidden items-center justify-between mb-4 px-0.5">
+          <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color: PALETTE.textMuted }}>
+            {filteredItems.length} {filteredItems.length === 1 ? 'piece' : 'pieces'}
+          </span>
+          <div
+            className="inline-flex items-center gap-1 p-1 rounded-full backdrop-blur-md"
+            style={{
+              backgroundColor: 'rgba(255, 255, 255, 0.78)',
+              border: `1.5px solid ${PALETTE.border}`,
+            }}
+            role="group"
+            aria-label="Mobile card grid layout"
+          >
+            {[
+              { cols: 1, label: '1×1', Icon: Square },
+              { cols: 2, label: '2×2', Icon: LayoutGrid },
+            ].map(({ cols, label, Icon }) => {
+              const active = mobileGridCols === cols;
+              return (
+                <button
+                  key={cols}
+                  type="button"
+                  onClick={() => setMobileGridCols(cols)}
+                  aria-pressed={active}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold transition-colors touch-manipulation"
+                  style={{
+                    backgroundColor: active ? PALETTE.berryRose : 'transparent',
+                    color: active ? '#FFFFFF' : PALETTE.textMuted,
+                  }}
+                >
+                  <Icon className="w-3 h-3" />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {/* 4:5 Portrait Boutique Catalog Grid */}
-        <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <motion.div
+          layout
+          className={`grid ${
+            mobileGridCols === 2 ? 'grid-cols-2 gap-3' : 'grid-cols-1 gap-6'
+          } sm:grid-cols-2 sm:gap-6 lg:grid-cols-4`}
+        >
           <AnimatePresence mode="popLayout">
             {filteredItems.map((item, idx) => {
               const isFav = !!favorites[item.id];
               const itemImages = getItemImages(item);
+              const isCompactMobile = mobileGridCols === 2;
               return (
                 <motion.article
                   key={item.id}
@@ -1615,7 +1663,9 @@ export default function App() {
                   whileHover={{ y: -6 }}
                   whileTap={{ scale: 0.985 }}
                   onClick={() => openModal(item)}
-                  className="cursor-pointer rounded-3xl overflow-hidden flex flex-col group backdrop-blur-md"
+                  className={`cursor-pointer overflow-hidden flex flex-col group backdrop-blur-md ${
+                    isCompactMobile ? 'rounded-2xl sm:rounded-3xl' : 'rounded-3xl'
+                  }`}
                   style={{
                     backgroundColor: 'rgba(255, 255, 255, 0.62)',
                     border: '1.5px solid rgba(255, 255, 255, 0.85)',
@@ -1633,15 +1683,25 @@ export default function App() {
                     />
 
                     {/* Top Overlay: Lead Time Pill & Favorite Heart */}
-                    <div className="absolute top-3 left-3 right-3 flex items-center justify-between z-10">
+                    <div
+                      className={`absolute flex items-center justify-between z-10 ${
+                        isCompactMobile
+                          ? 'top-2 left-2 right-2 sm:top-3 sm:left-3 sm:right-3'
+                          : 'top-3 left-3 right-3'
+                      }`}
+                    >
                       <span
-                        className="px-3 py-1 rounded-full text-[11px] font-bold shadow-sm backdrop-blur-md inline-flex items-center gap-1"
+                        className={`rounded-full font-bold shadow-sm backdrop-blur-md inline-flex items-center gap-1 ${
+                          isCompactMobile
+                            ? 'px-2 py-0.5 text-[10px] sm:px-3 sm:py-1 sm:text-[11px]'
+                            : 'px-3 py-1 text-[11px]'
+                        }`}
                         style={{
                           backgroundColor: 'rgba(255, 255, 255, 0.88)',
                           color: PALETTE.berryRose,
                         }}
                       >
-                        <Clock className="w-3 h-3" />
+                        <Clock className={isCompactMobile ? 'w-2.5 h-2.5 sm:w-3 sm:h-3' : 'w-3 h-3'} />
                         {item.leadTime}
                       </span>
 
@@ -1654,7 +1714,11 @@ export default function App() {
                     {/* Subtle Multi-Photo Indicator (bottom-right, only when > 1 photo) */}
                     {itemImages.length > 1 && (
                       <span
-                        className="absolute bottom-3 right-3 z-10 px-2.5 py-1 rounded-full text-[11px] font-bold shadow-sm backdrop-blur-md inline-flex items-center gap-1"
+                        className={`absolute z-10 rounded-full font-bold shadow-sm backdrop-blur-md inline-flex items-center gap-1 ${
+                          isCompactMobile
+                            ? 'bottom-2 right-2 px-2 py-0.5 text-[10px] sm:bottom-3 sm:right-3 sm:px-2.5 sm:py-1 sm:text-[11px]'
+                            : 'bottom-3 right-3 px-2.5 py-1 text-[11px]'
+                        }`}
                         style={{
                           backgroundColor: 'rgba(255, 255, 255, 0.88)',
                           color: PALETTE.textPrimary,
@@ -1668,18 +1732,26 @@ export default function App() {
                   </div>
 
                   {/* Card Details */}
-                  <div className="p-4 flex-1 flex flex-col justify-between">
+                  <div
+                    className={`flex-1 flex flex-col justify-between ${
+                      isCompactMobile ? 'p-2.5 sm:p-4' : 'p-4'
+                    }`}
+                  >
                     <div>
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center justify-between gap-1.5">
                         <span
-                          className="text-[11px] font-bold uppercase tracking-wider truncate"
+                          className={`font-bold uppercase tracking-wider truncate ${
+                            isCompactMobile ? 'text-[9px] sm:text-[11px]' : 'text-[11px]'
+                          }`}
                           style={{ color: PALETTE.roseClay }}
                         >
                           {item.category}
                         </span>
                         {formatPrice(item.price) && (
                           <span
-                            className="shrink-0 text-sm font-bold"
+                            className={`shrink-0 font-bold ${
+                              isCompactMobile ? 'text-xs sm:text-sm' : 'text-sm'
+                            }`}
                             style={{ fontFamily: PALETTE.headingFont, color: PALETTE.berryRose }}
                           >
                             {formatPrice(item.price)}
@@ -1687,13 +1759,19 @@ export default function App() {
                         )}
                       </div>
                       <h3
-                        className="mt-0.5 text-lg font-bold leading-snug"
+                        className={`mt-0.5 font-bold ${
+                          isCompactMobile
+                            ? 'text-sm leading-tight line-clamp-2 sm:text-lg sm:leading-snug sm:line-clamp-none'
+                            : 'text-lg leading-snug'
+                        }`}
                         style={{ fontFamily: PALETTE.headingFont, color: PALETTE.textPrimary }}
                       >
                         {item.title}
                       </h3>
                       <p
-                        className="mt-1.5 text-xs line-clamp-2 leading-relaxed"
+                        className={`mt-1.5 text-xs line-clamp-2 leading-relaxed ${
+                          isCompactMobile ? 'hidden sm:block' : ''
+                        }`}
                         style={{ color: PALETTE.textMuted }}
                       >
                         {item.description}
@@ -1702,7 +1780,9 @@ export default function App() {
 
                     {/* Bottom Row: Color Swatch Dots + Inquire Link */}
                     <div
-                      className="mt-4 pt-3 border-t flex items-center justify-between"
+                      className={`border-t flex items-center justify-between ${
+                        isCompactMobile ? 'mt-2.5 pt-2 sm:mt-4 sm:pt-3' : 'mt-4 pt-3'
+                      }`}
                       style={{ borderColor: PALETTE.border }}
                     >
                       <div className="flex items-center -space-x-1">
@@ -1710,7 +1790,9 @@ export default function App() {
                           <span
                             key={c.name}
                             title={c.name}
-                            className="w-4 h-4 rounded-full border border-white shadow-sm"
+                            className={`rounded-full border border-white shadow-sm ${
+                              isCompactMobile ? 'w-3.5 h-3.5 sm:w-4 sm:h-4' : 'w-4 h-4'
+                            }`}
                             style={{ backgroundColor: c.hex }}
                           />
                         ))}
@@ -1720,7 +1802,7 @@ export default function App() {
                         className="inline-flex items-center gap-0.5 text-xs font-bold group-hover:translate-x-0.5 transition-transform"
                         style={{ color: PALETTE.berryRose }}
                       >
-                        Inquire
+                        <span className={isCompactMobile ? 'hidden sm:inline' : ''}>Inquire</span>
                         <ChevronRight className="w-3.5 h-3.5" />
                       </span>
                     </div>

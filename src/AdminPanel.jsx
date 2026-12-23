@@ -22,6 +22,8 @@ import {
   Palette,
   AlertCircle,
   Tag,
+  ArrowUp,
+  ArrowDown,
 } from 'lucide-react';
 import { SHOP_CONFIG, PALETTE, CATEGORIES } from './App';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
@@ -275,6 +277,10 @@ export default function AdminPanel() {
   const [editingCategoryName, setEditingCategoryName] = useState('');
   const [savingCategoryId, setSavingCategoryId] = useState(null);
 
+  // Featured items ordering state
+  const [featuredOrderOpen, setFeaturedOrderOpen] = useState(true);
+  const [savingFeaturedOrder, setSavingFeaturedOrder] = useState(false);
+
   // Delete confirmation & toast
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
@@ -432,6 +438,73 @@ export default function AdminPanel() {
     }
     return counts;
   }, [items]);
+
+  const featuredItems = useMemo(
+    () =>
+      items
+        .filter((item) => Boolean(item.featured))
+        .sort((a, b) => {
+          const orderDiff = (a.sort_order ?? 0) - (b.sort_order ?? 0);
+          if (orderDiff !== 0) return orderDiff;
+          return String(b.created_at || '').localeCompare(String(a.created_at || ''));
+        }),
+    [items]
+  );
+
+  const handleMoveFeaturedItem = async (index, direction) => {
+    if (!supabase || savingFeaturedOrder) return;
+    const targetIndex = index + direction;
+    if (targetIndex < 0 || targetIndex >= featuredItems.length) return;
+
+    const reorderedFeatured = [...featuredItems];
+    const [moved] = reorderedFeatured.splice(index, 1);
+    reorderedFeatured.splice(targetIndex, 0, moved);
+
+    const nonFeaturedItems = items
+      .filter((item) => !item.featured)
+      .sort((a, b) => {
+        const orderDiff = (a.sort_order ?? 0) - (b.sort_order ?? 0);
+        if (orderDiff !== 0) return orderDiff;
+        return String(b.created_at || '').localeCompare(String(a.created_at || ''));
+      });
+
+    const combined = [...reorderedFeatured, ...nonFeaturedItems];
+    const orderById = new Map();
+    const updates = [];
+
+    combined.forEach((row, newOrder) => {
+      orderById.set(row.id, newOrder);
+      if ((row.sort_order ?? 0) !== newOrder) {
+        updates.push({ id: row.id, sort_order: newOrder });
+      }
+    });
+
+    if (updates.length === 0) return;
+
+    const previousItems = items;
+    setItems(combined.map((row) => ({ ...row, sort_order: orderById.get(row.id) })));
+    setSavingFeaturedOrder(true);
+
+    try {
+      const results = await Promise.all(
+        updates.map(({ id, sort_order }) =>
+          supabase.from('catalog_items').update({ sort_order }).eq('id', id)
+        )
+      );
+      const firstError = results.find((res) => res.error)?.error;
+      if (firstError) {
+        setItems(previousItems);
+        showToast(`Could not save featured order: ${firstError.message}`, 'error');
+        return;
+      }
+      showToast('Featured order saved!');
+    } catch (err) {
+      setItems(previousItems);
+      showToast(`Could not save featured order: ${err.message}`, 'error');
+    } finally {
+      setSavingFeaturedOrder(false);
+    }
+  };
 
   // Unique yarn colors across the whole catalog + starter pastel palette
   const availableYarnColors = useMemo(() => {
@@ -1807,6 +1880,184 @@ export default function AdminPanel() {
                           Add
                         </button>
                       </form>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </section>
+
+            {/* Collapsible Featured Items Ordering Section (very bottom of dashboard) */}
+            <section
+              className="rounded-3xl overflow-hidden shadow-sm"
+              style={{
+                backgroundColor: '#FFFFFF',
+                border: `1.5px solid ${PALETTE.border}`,
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => setFeaturedOrderOpen((prev) => !prev)}
+                className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left touch-manipulation transition-colors hover:bg-[#FFF9FA]"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: '#FFF5DA', color: '#996D12' }}
+                  >
+                    <Star className="w-4 h-4" fill="currentColor" />
+                  </div>
+                  <div className="min-w-0">
+                    <h3
+                      className="text-base font-bold truncate"
+                      style={{ fontFamily: PALETTE.headingFont, color: PALETTE.textPrimary }}
+                    >
+                      Featured Items Order
+                    </h3>
+                    <p className="text-xs truncate" style={{ color: PALETTE.textMuted }}>
+                      Move featured pieces up or down to set how they appear first on the shop
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  {savingFeaturedOrder && (
+                    <Loader2 className="w-4 h-4 animate-spin" style={{ color: PALETTE.berryRose }} />
+                  )}
+                  <span
+                    className="px-2.5 py-1 rounded-full text-[11px] font-bold"
+                    style={{ backgroundColor: '#FFF5DA', color: '#996D12' }}
+                  >
+                    {featuredItems.length}
+                  </span>
+                  <ChevronDown
+                    className="w-4 h-4 transition-transform duration-200"
+                    style={{
+                      color: PALETTE.textMuted,
+                      transform: featuredOrderOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                    }}
+                  />
+                </div>
+              </button>
+
+              <AnimatePresence initial={false}>
+                {featuredOrderOpen && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.22, ease: 'easeInOut' }}
+                    className="overflow-hidden"
+                  >
+                    <div
+                      className="px-5 pb-5 pt-3 border-t space-y-2.5"
+                      style={{ borderColor: PALETTE.border }}
+                    >
+                      {featuredItems.length === 0 ? (
+                        <div
+                          className="px-4 py-6 rounded-2xl text-center text-xs sm:text-sm"
+                          style={{ backgroundColor: PALETTE.bgMain, color: PALETTE.textMuted }}
+                        >
+                          No featured items yet — toggle <strong>Featured</strong> on any item to arrange it here.
+                        </div>
+                      ) : (
+                        featuredItems.map((item, idx) => {
+                          const thumb = Array.isArray(item.images) ? item.images[0] : null;
+                          const isFirst = idx === 0;
+                          const isLast = idx === featuredItems.length - 1;
+
+                          return (
+                            <div
+                              key={item.id}
+                              className="p-2.5 sm:p-3 rounded-2xl flex items-center gap-3"
+                              style={{
+                                backgroundColor: PALETTE.bgMain,
+                                border: `1px solid ${PALETTE.border}`,
+                                opacity: item.is_visible ? 1 : 0.72,
+                              }}
+                            >
+                              <span
+                                className="w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center shrink-0"
+                                style={{ backgroundColor: '#FFF5DA', color: '#996D12' }}
+                              >
+                                {idx + 1}
+                              </span>
+
+                              <div
+                                className="w-11 h-14 rounded-xl overflow-hidden shrink-0 flex items-center justify-center"
+                                style={{ backgroundColor: PALETTE.bgSurface }}
+                              >
+                                {thumb ? (
+                                  <img
+                                    src={thumb}
+                                    alt={item.title}
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  <Images className="w-4 h-4" style={{ color: PALETTE.roseClay }} />
+                                )}
+                              </div>
+
+                              <div className="min-w-0 flex-1">
+                                <p
+                                  className="text-sm font-bold truncate"
+                                  style={{ fontFamily: PALETTE.headingFont, color: PALETTE.textPrimary }}
+                                >
+                                  {item.title}
+                                </p>
+                                <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                                  <span
+                                    className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full"
+                                    style={{ backgroundColor: PALETTE.lavender, color: PALETTE.berryRose }}
+                                  >
+                                    {item.category}
+                                  </span>
+                                  {!item.is_visible && (
+                                    <span
+                                      className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                                      style={{ backgroundColor: '#FFFFFF', color: PALETTE.textMuted }}
+                                    >
+                                      Hidden
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  disabled={isFirst || savingFeaturedOrder}
+                                  onClick={() => handleMoveFeaturedItem(idx, -1)}
+                                  aria-label={`Move ${item.title} up`}
+                                  title="Move up"
+                                  className="w-9 h-9 rounded-full flex items-center justify-center touch-manipulation transition-transform active:scale-95 disabled:opacity-35"
+                                  style={{
+                                    backgroundColor: '#FFFFFF',
+                                    color: PALETTE.berryRose,
+                                    border: `1.5px solid ${PALETTE.border}`,
+                                  }}
+                                >
+                                  <ArrowUp className="w-4 h-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isLast || savingFeaturedOrder}
+                                  onClick={() => handleMoveFeaturedItem(idx, 1)}
+                                  aria-label={`Move ${item.title} down`}
+                                  title="Move down"
+                                  className="w-9 h-9 rounded-full flex items-center justify-center touch-manipulation transition-transform active:scale-95 disabled:opacity-35"
+                                  style={{
+                                    backgroundColor: '#FFFFFF',
+                                    color: PALETTE.berryRose,
+                                    border: `1.5px solid ${PALETTE.border}`,
+                                  }}
+                                >
+                                  <ArrowDown className="w-4 h-4" />
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
                     </div>
                   </motion.div>
                 )}
