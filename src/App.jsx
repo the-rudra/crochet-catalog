@@ -76,6 +76,7 @@ export const PALETTE = {
 };
 
 export const CATEGORIES = [
+  'Featured',
   'All',
   'Bags & Pouches',
   'Gifts & Plushies',
@@ -1171,7 +1172,7 @@ export default function App() {
   const [showSplash, setShowSplash] = useState(true);
   const [catalogItems, setCatalogItems] = useState(CATALOG_ITEMS);
   const [categories, setCategories] = useState(CATEGORIES);
-  const [activeCategory, setActiveCategory] = useState('All');
+  const [activeCategory, setActiveCategory] = useState('Featured');
   const [favorites, setFavorites] = useState({});
   const [selectedItem, setSelectedItem] = useState(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
@@ -1316,7 +1317,10 @@ export default function App() {
         }
 
         if (!catError && Array.isArray(catData) && catData.length > 0) {
-          setCategories(['All', ...catData.map((c) => c.name).filter(Boolean)]);
+          const dbCategories = catData
+            .map((c) => c.name)
+            .filter((name) => name && name !== 'All' && name !== 'Featured');
+          setCategories(['Featured', 'All', ...dbCategories]);
         }
       } catch (err) {
         if (!cancelled) {
@@ -1334,6 +1338,7 @@ export default function App() {
   const favoriteItems = catalogItems.filter((item) => favorites[item.id]);
 
   const filteredItems = catalogItems.filter((item) => {
+    if (activeCategory === 'Featured') return Boolean(item.featured);
     if (activeCategory !== 'All' && item.category !== activeCategory) return false;
     return true;
   });
@@ -1725,6 +1730,36 @@ export default function App() {
             })}
           </AnimatePresence>
         </motion.div>
+
+        {filteredItems.length === 0 && (
+          <div
+            className="mt-4 py-12 px-6 rounded-3xl text-center backdrop-blur-md"
+            style={{
+              backgroundColor: 'rgba(255, 255, 255, 0.72)',
+              border: '1.5px solid rgba(255, 255, 255, 0.85)',
+            }}
+          >
+            <Sparkles className="w-7 h-7 mx-auto mb-2.5" style={{ color: PALETTE.roseClay }} />
+            <p className="text-base font-bold" style={{ fontFamily: PALETTE.headingFont, color: PALETTE.textPrimary }}>
+              {activeCategory === 'Featured'
+                ? 'No featured pieces yet'
+                : 'No items in this category yet'}
+            </p>
+            <p className="mt-1 text-xs sm:text-sm" style={{ color: PALETTE.textMuted }}>
+              {activeCategory === 'Featured'
+                ? 'Check out all our handmade pieces while we pick our favorites!'
+                : 'Try browsing another category to see more handmade pieces.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => setActiveCategory('All')}
+              className="mt-4 px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold text-white shadow-sm transition-transform active:scale-95"
+              style={{ backgroundColor: PALETTE.berryRose }}
+            >
+              Browse All Pieces
+            </button>
+          </div>
+        )}
       </main>
 
       {/* ====================================================================

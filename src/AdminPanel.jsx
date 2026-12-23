@@ -26,7 +26,7 @@ import {
 import { SHOP_CONFIG, PALETTE, CATEGORIES } from './App';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 
-const PRODUCT_CATEGORIES = CATEGORIES.filter((c) => c !== 'All');
+const PRODUCT_CATEGORIES = CATEGORIES.filter((c) => c !== 'All' && c !== 'Featured');
 
 const LEAD_TIME_PRESETS = [
   '1–2 days',

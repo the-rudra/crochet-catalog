@@ -179,7 +179,9 @@ async function analyzeFirstImageWithGemini({
 }) {
   const validCategories =
     Array.isArray(categories) && categories.length > 0
-      ? categories.filter((c) => typeof c === 'string' && c.trim() && c !== 'All')
+      ? categories.filter(
+          (c) => typeof c === 'string' && c.trim() && c !== 'All' && c !== 'Featured'
+        )
       : DEFAULT_CATEGORIES;
 
   const paletteReference =
