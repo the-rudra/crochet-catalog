@@ -22,6 +22,8 @@ import {
   Images,
   ArrowUp,
   Lock,
+  Phone,
+  Loader2,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 
@@ -51,8 +53,6 @@ const Instagram = ({ className = 'w-4 h-4', ...props }) => (
 export const SHOP_CONFIG = {
   brandName: "Little Yarn Tales",
   tagline: 'Handmade with love, stitched to order',
-  // Replace with your mom's WhatsApp number (country code + number, no + or spaces)
-  whatsappNumber: '',
   instagramHandle: 'littleyarn_tales',
 };
 
@@ -1360,9 +1360,7 @@ export default function App() {
     ? `Hi! I'd love to order the ${selectedItem.title} in ${chosenColorText}. Could you let me know how we can get started?`
     : '';
 
-  const whatsappUrl = `https://wa.me/${SHOP_CONFIG.whatsappNumber}?text=${encodeURIComponent(
-    inquiryMessage
-  )}`;
+  const whatsappUrl = `/api/whatsapp?text=${encodeURIComponent(inquiryMessage)}`;
 
   const handleCopyMessage = () => {
     if (!inquiryMessage) return;
@@ -1832,11 +1830,11 @@ export default function App() {
 
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
             <motion.a
-              href={`https://wa.me/${SHOP_CONFIG.whatsappNumber}?text=${encodeURIComponent(
+              href={`/api/whatsapp?text=${encodeURIComponent(
                 `Hi! I'd love to inquire about a custom crochet piece from ${SHOP_CONFIG.brandName}.`
               )}`}
               target="_blank"
-              rel="noopener noreferrer"
+              rel="noopener noreferrer nofollow"
               whileHover={{ y: -2 }}
               whileTap={{ scale: 0.95 }}
               className="px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold text-white inline-flex items-center gap-2 shadow-sm"
@@ -1861,6 +1859,8 @@ export default function App() {
               <Instagram className="w-4 h-4" style={{ color: PALETTE.berryRose }} />
               @{SHOP_CONFIG.instagramHandle}
             </motion.a>
+
+            <RevealPhoneButton />
           </div>
 
           <div className="mt-7 flex items-center justify-center gap-2 text-xs" style={{ color: PALETTE.textMuted }}>
@@ -2152,7 +2152,7 @@ export default function App() {
                       <motion.a
                         href={whatsappUrl}
                         target="_blank"
-                        rel="noopener noreferrer"
+                        rel="noopener noreferrer nofollow"
                         whileHover={{ y: -2 }}
                         whileTap={{ scale: 0.96 }}
                         className="flex-1 py-3 px-4 rounded-full text-xs sm:text-sm font-bold text-white inline-flex items-center justify-center gap-2 shadow-sm"
@@ -2199,6 +2199,83 @@ export default function App() {
 }
 
 // ============================================================================
+// 8A. CRAWLER-SAFE "TAP TO SHOW PHONE" BUTTON (Footer)
+// ============================================================================
+function RevealPhoneButton() {
+  const [contact, setContact] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleReveal = async () => {
+    if (loading || contact) return;
+    setLoading(true);
+    setError('');
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: {
+          'x-requested-with': 'little-yarn-tales',
+        },
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data?.phone || !data?.tel) {
+        throw new Error(data?.error || 'Could not load phone number');
+      }
+      setContact({ phone: data.phone, tel: data.tel });
+    } catch {
+      setError('Unavailable — tap to retry');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (contact) {
+    return (
+      <motion.a
+        href={`tel:${contact.tel}`}
+        rel="nofollow"
+        initial={{ opacity: 0, scale: 0.94 }}
+        animate={{ opacity: 1, scale: 1 }}
+        whileHover={{ y: -2 }}
+        whileTap={{ scale: 0.95 }}
+        className="px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-2 shadow-sm"
+        style={{
+          backgroundColor: PALETTE.bgMain,
+          color: PALETTE.textPrimary,
+          border: `1.5px solid ${PALETTE.roseClay}`,
+        }}
+      >
+        <Phone className="w-4 h-4" style={{ color: PALETTE.berryRose }} />
+        <span>{contact.phone}</span>
+      </motion.a>
+    );
+  }
+
+  return (
+    <motion.button
+      type="button"
+      onClick={handleReveal}
+      disabled={loading}
+      whileHover={{ y: -2 }}
+      whileTap={{ scale: 0.95 }}
+      className="px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-2 shadow-sm transition-colors disabled:opacity-70"
+      style={{
+        backgroundColor: PALETTE.bgMain,
+        color: error ? '#A33349' : PALETTE.textPrimary,
+        border: `1.5px solid ${error ? '#E7B4BE' : PALETTE.border}`,
+      }}
+    >
+      {loading ? (
+        <Loader2 className="w-4 h-4 animate-spin" style={{ color: PALETTE.berryRose }} />
+      ) : (
+        <Phone className="w-4 h-4" style={{ color: error ? '#A33349' : PALETTE.berryRose }} />
+      )}
+      <span>{loading ? 'Showing...' : error || 'Tap to Show Phone'}</span>
+    </motion.button>
+  );
+}
+
+// ============================================================================
 // 8B. FLOATING EXPANDABLE FAVORITES POPUP BUBBLE (Bottom-Left)
 // ============================================================================
 function FloatingFavoritesBubble({
@@ -2216,9 +2293,7 @@ function FloatingFavoritesBubble({
           .join('\n')}\n\nCould you let me know availability and custom color options?`
       : '';
 
-  const whatsappAllUrl = `https://wa.me/${SHOP_CONFIG.whatsappNumber}?text=${encodeURIComponent(
-    allFavoritesMessage
-  )}`;
+  const whatsappAllUrl = `/api/whatsapp?text=${encodeURIComponent(allFavoritesMessage)}`;
 
   return (
     <div className="fixed bottom-5 left-5 z-40 flex flex-col items-start">
@@ -2349,7 +2424,7 @@ function FloatingFavoritesBubble({
                 <motion.a
                   href={whatsappAllUrl}
                   target="_blank"
-                  rel="noopener noreferrer"
+                  rel="noopener noreferrer nofollow"
                   whileHover={{ y: -1 }}
                   whileTap={{ scale: 0.96 }}
                   className="w-full py-2.5 px-4 rounded-full text-xs font-bold text-white inline-flex items-center justify-center gap-2 shadow-sm"
