@@ -14,6 +14,8 @@ import {
   Check,
   X,
   Clock,
+  Truck,
+  MapPin,
   Palette,
   Scissors,
   Send,
@@ -718,7 +720,7 @@ function CatalogImage({ item, src, alt, className = '', uncropped = false, dragg
   return (
     <img
       src={resolvedSrc}
-      alt={alt ?? item.title}
+      alt={alt ?? `${item.title} — handmade crochet ${item.category} by ${SHOP_CONFIG.brandName}`}
       loading="lazy"
       draggable={draggable}
       onError={() => setFailedSrc(resolvedSrc)}
@@ -797,12 +799,12 @@ function SplashLoader() {
         >
           Handmade with Love
         </span>
-        <h2
+        <p
           className="mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight"
           style={{ fontFamily: PALETTE.headingFont, color: PALETTE.textPrimary }}
         >
           {SHOP_CONFIG.brandName}
-        </h2>
+        </p>
 
         {/* Bouncing Yarn Trio + Rippling Pastel Thread */}
         <div className="relative flex items-center justify-center w-[200px] h-[72px] my-6">
@@ -1226,7 +1228,7 @@ export default function App() {
 
   // Sync browser tab title bar & Pastel Boutique yarn-ball favicon
   useEffect(() => {
-    document.title = `${SHOP_CONFIG.brandName} — ${SHOP_CONFIG.tagline}`;
+    document.title = `Little Yarn Tales by Alka — ${SHOP_CONFIG.tagline}`;
 
     const faviconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="28" fill="#FFF5F7"/><circle cx="50" cy="50" r="38" fill="#D98A9C"/><path d="M18 34 C36 24, 64 26, 82 40" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M14 50 C32 38, 66 42, 86 58" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="3.5" stroke-linecap="round" fill="none"/><path d="M22 68 C40 58, 66 62, 80 72" stroke="#FFFFFF" stroke-opacity="0.4" stroke-width="3.5" stroke-linecap="round" fill="none"/><circle cx="40" cy="50" r="3.5" fill="#5C4742"/><circle cx="60" cy="50" r="3.5" fill="#5C4742"/><path d="M46 54 Q50 58 54 54" stroke="#5C4742" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>`;
     const faviconUrl = `data:image/svg+xml,${encodeURIComponent(faviconSvg)}`;
@@ -1429,7 +1431,7 @@ export default function App() {
             initial={{ opacity: 0, y: 10, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ type: 'spring', stiffness: 280, damping: 24 }}
-            className="relative inline-flex flex-col items-center px-7 sm:px-12 pt-5 pb-4 rounded-[2.25rem] backdrop-blur-md"
+            className="relative inline-flex flex-col items-center px-7 sm:px-12 pt-5 pb-5 rounded-[2.25rem] backdrop-blur-md"
             style={{
               background:
                 'linear-gradient(135deg, rgba(255,255,255,0.92) 0%, rgba(252,236,243,0.9) 52%, rgba(243,232,245,0.92) 100%)',
@@ -1527,6 +1529,34 @@ export default function App() {
                 <CuteYarnBallSVG color={PALETTE.buttercream} size={28} showFace={true} />
               </motion.div>
             </div>
+
+            {/* Maker's Signature Footer */}
+            <div className="relative z-10 mt-1 flex items-center justify-center gap-2.5 select-none">
+              <span
+                aria-hidden="true"
+                className="h-px w-6 sm:w-8 rounded-full"
+                style={{ backgroundColor: 'rgba(217, 138, 156, 0.5)' }}
+              />
+              <p className="inline-flex items-baseline gap-1.5 leading-none">
+                <span
+                  className="text-[11px] sm:text-xs font-semibold tracking-[0.2em] uppercase"
+                  style={{ color: PALETTE.textMuted }}
+                >
+                  by
+                </span>
+                <span
+                  className="text-xs sm:text-sm font-bold italic tracking-wide"
+                  style={{ fontFamily: PALETTE.headingFont, color: PALETTE.berryRose }}
+                >
+                  Alka
+                </span>
+              </p>
+              <span
+                aria-hidden="true"
+                className="h-px w-6 sm:w-8 rounded-full"
+                style={{ backgroundColor: 'rgba(217, 138, 156, 0.5)' }}
+              />
+            </div>
           </motion.div>
 
           <motion.p
@@ -1566,6 +1596,7 @@ export default function App() {
           INTERACTIVE CATALOG SECTION
           ==================================================================== */}
       <main className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+        <h2 className="sr-only">Handmade Crochet Catalog</h2>
         {/* Category Filter Tabs with Sliding layoutId Pill */}
         <div className="flex items-center justify-start sm:justify-center gap-1.5 overflow-x-auto pb-3 mb-3 sm:mb-7 no-scrollbar">
           {categories.map((cat) => {
@@ -1927,6 +1958,133 @@ export default function App() {
       </section>
 
       {/* ====================================================================
+          SHIPPING & DELIVERY SECTION
+          ==================================================================== */}
+      <section
+        aria-labelledby="shipping-delivery-heading"
+        className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-2"
+      >
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.3 }}
+          transition={{ type: 'spring', stiffness: 240, damping: 24 }}
+          className="text-center mb-9"
+        >
+          <span
+            className="text-xs font-bold uppercase tracking-widest"
+            style={{ color: PALETTE.roseClay }}
+          >
+            Packed with Care
+          </span>
+          <h2
+            id="shipping-delivery-heading"
+            className="mt-1 text-2xl sm:text-3xl font-bold"
+            style={{ fontFamily: PALETTE.headingFont, color: PALETTE.textPrimary }}
+          >
+            Shipping &amp; Delivery
+          </h2>
+          <div className="mt-4 flex justify-center">
+            <span
+              className="px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center gap-2 shadow-sm"
+              style={{
+                background: `linear-gradient(135deg, ${PALETTE.lavender} 0%, #FCE8EF 100%)`,
+                color: PALETTE.berryRose,
+                border: `1.5px solid ${PALETTE.border}`,
+              }}
+            >
+              <Truck className="w-4 h-4 shrink-0" style={{ color: PALETTE.berryRose }} />
+              Free Shipping on Orders Above ₹800
+            </span>
+          </div>
+        </motion.div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {[
+            {
+              icon: Truck,
+              title: 'Shipping Charges',
+              bg: '#FCE8EF',
+              content: (
+                <>
+                  Shipping charges are additional on standard orders, and{' '}
+                  <strong style={{ color: PALETTE.textPrimary }}>
+                    completely FREE on orders above ₹800
+                  </strong>
+                  .
+                </>
+              ),
+            },
+            {
+              icon: Clock,
+              title: 'Preparation vs. Delivery Time',
+              bg: PALETTE.lavender,
+              content: (
+                <>
+                  Every piece is handmade to order with care. The days shown on each item card
+                  represent the{' '}
+                  <strong style={{ color: PALETTE.textPrimary }}>
+                    preparation &amp; crafting time
+                  </strong>
+                  —delivery transit time is additional once your item is finished.
+                </>
+              ),
+            },
+            {
+              icon: MapPin,
+              title: 'Delivery Across Cities',
+              bg: '#FCE8EF',
+              content: (
+                <>
+                  Delivery duration varies depending on your{' '}
+                  <strong style={{ color: PALETTE.textPrimary }}>city and location</strong>.
+                  We&apos;ll share estimated transit timelines and tracking updates as soon as your
+                  order ships.
+                </>
+              ),
+            },
+          ].map((card, i) => {
+            const Icon = card.icon;
+            return (
+              <motion.div
+                key={card.title}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{ type: 'spring', stiffness: 240, damping: 22, delay: i * 0.08 }}
+                whileHover={{ y: -4 }}
+                className="p-6 rounded-3xl text-center flex flex-col items-center backdrop-blur-md"
+                style={{
+                  backgroundColor: 'rgba(255, 255, 255, 0.72)',
+                  border: '1.5px solid rgba(255, 255, 255, 0.85)',
+                  boxShadow: '0 8px 24px -8px rgba(217, 138, 156, 0.14)',
+                }}
+              >
+                <div
+                  className="w-12 h-12 rounded-2xl flex items-center justify-center mb-3.5"
+                  style={{ backgroundColor: card.bg, color: PALETTE.berryRose }}
+                >
+                  <Icon className="w-5 h-5" />
+                </div>
+                <h3
+                  className="text-base font-bold mb-1.5"
+                  style={{ fontFamily: PALETTE.headingFont, color: PALETTE.textPrimary }}
+                >
+                  {card.title}
+                </h3>
+                <p
+                  className="text-xs sm:text-sm leading-relaxed"
+                  style={{ color: PALETTE.textMuted }}
+                >
+                  {card.content}
+                </p>
+              </motion.div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* ====================================================================
           WARM HANDMADE FOOTER
           ==================================================================== */}
       <footer className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 text-center">
@@ -1938,9 +2096,9 @@ export default function App() {
             boxShadow: '0 10px 28px -10px rgba(217, 138, 156, 0.14)',
           }}
         >
-          <h3 className="text-xl sm:text-2xl font-bold" style={{ fontFamily: PALETTE.headingFont }}>
+          <h2 className="text-xl sm:text-2xl font-bold" style={{ fontFamily: PALETTE.headingFont }}>
             Have a Custom Crochet Idea?
-          </h3>
+          </h2>
           <p className="mt-1.5 text-sm max-w-md" style={{ color: PALETTE.textMuted }}>
             Message us directly to chat about custom colors, gift wrapping, or something special stitched just for you.
           </p>
@@ -2071,7 +2229,7 @@ export default function App() {
                             <CatalogImage
                               item={selectedItem}
                               src={selectedImages[activeImageIndex]}
-                              alt={`${selectedItem.title} — photo ${activeImageIndex + 1} of ${selectedImages.length}`}
+                              alt={`${selectedItem.title} — handmade crochet ${selectedItem.category} by ${SHOP_CONFIG.brandName} (photo ${activeImageIndex + 1} of ${selectedImages.length})`}
                               draggable={false}
                               className="pointer-events-none select-none md:object-contain"
                             />
