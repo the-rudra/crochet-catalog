@@ -2422,6 +2422,24 @@ export default function App() {
                       </p>
                     </div>
 
+                    {/* Compact Shipping & Delivery Note */}
+                    <p
+                      className="flex items-start gap-2 text-[11px] sm:text-xs leading-relaxed px-1"
+                      style={{ color: PALETTE.textMuted }}
+                    >
+                      <Truck
+                        className="w-3.5 h-3.5 mt-0.5 shrink-0"
+                        style={{ color: PALETTE.berryRose }}
+                      />
+                      <span>
+                        <strong style={{ color: PALETTE.textPrimary }}>
+                          Free shipping above ₹800
+                        </strong>{' '}
+                        (standard charges apply below) • Delivery time is additional to crafting
+                        time and varies by city.
+                      </span>
+                    </p>
+
                     {/* Direct Inquiry Action Buttons */}
                     <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
                       <motion.a
